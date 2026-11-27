@@ -55,6 +55,17 @@ link by setting the **Confirm signup** template body (Authentication → Email T
 The `/auth/confirm` route is already in the app and waits for this. `{{ .SiteURL }}` follows the
 Site URL setting above, so it works in each environment.
 
+### Retailer sign-up code (needs custom SMTP)
+
+The retailer sign-up asks for a 6-digit code sent by e-mail and checks it with `verifyOtp`. Until custom
+SMTP is set up, the Confirm signup e-mail has no code in it (only the link above), so the code step cannot
+be completed in a real project. When SMTP is ready:
+
+1. Put the code in the **Confirm signup** template, for example `<p>Your SKANPROOV code is <strong>{{ .Token }}</strong></p>`. Keep the confirmation link for consumers and manufacturers (they still use it) or add the code beside it.
+2. Authentication → Providers → Email: set **Email OTP Expiration** to `1800` (30 minutes, as in the design) and **Email OTP Length** to `6`.
+
+Until then, a retailer who clicks the e-mailed link is confirmed and signed in, then lands on `/retailer/signup`, which resumes at the business details (step 3).
+
 ## E-mail sending
 
 Supabase's built-in sender is for testing only and is heavily rate-limited. Set up custom SMTP
@@ -78,3 +89,4 @@ The `/auth/confirm` route already handles `type=recovery`.
 19. `20261119100000_settings.sql`: Settings. Adds the company contact columns (contact name, job title, phone, quality e-mail, website; existing companies are filled from their application), `my_company` (company profile and contact details for any active member) and `update_company_contact` (Administrator only, logged). The audit log filter also learns the new Settings group. Run it after `20261118100000_audit_logs.sql`.
 20. `20261120100000_overview_scans.sql`: Overview scan activity and download links. Adds `my_scan_activity` (scans of the company's codes per day for the chart, for any active member), a `run_id` on activity entries so code-generation entries can link their files (`attach_code_run_files` now records it, and existing entries are filled in where they can be matched), and `my_recent_activity` now returns it. Run it after `20261119100000_settings.sql`.
 21. `20261121100000_recall_revoke.sql`: Recall and revoke batches. Adds the reason, customer message, note and who/when columns on batches; `recall_batch`, `lift_recall`, `revoke_batch` (Administrator and Compliance Officer; each is logged and sends a notification); `batch_status_detail` for the batch page; and the verification functions (`verify_product`, `retailer_verify_carton`) now return the manufacturer's message on a recalled result. Run it after `20261120100000_overview_scans.sql`.
+22. `20261127100000_retailer_application.sql`: the retailer sign-up application (`submit_retailer_application`): business type, RC number, contact person, state and LGA. Run it after `20261103100000_retailer.sql` and `20261106120000_retailer_profile.sql`.

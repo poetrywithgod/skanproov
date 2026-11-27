@@ -1,36 +1,64 @@
 "use server";
 
-import { retailerProfileSchema, retailerRegisterSchema } from "@skanproov/validation";
+import { retailerApplicationSchema, retailerProfileSchema } from "@skanproov/validation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { isLgaOfState } from "@/lib/nigeria-lgas";
 import { createClient } from "@/lib/supabase/server";
 
-export type RegisterShopResult =
+export type ApplicationResult =
   | { ok: true }
-  | { ok: false; message?: string; fields?: Partial<Record<"business" | "branch" | "address" | "city", string>> };
+  | {
+      ok: false;
+      message?: string;
+      fields?: Partial<
+        Record<
+          "business" | "rcNumber" | "storeType" | "contactName" | "address" | "state" | "lga",
+          string
+        >
+      >;
+    };
 
-/** Creates the shop and its first branch. The branch waits for approval before it can receive cartons. */
-export async function registerShopAction(input: unknown): Promise<RegisterShopResult> {
-  const parsed = retailerRegisterSchema.safeParse(input);
+/**
+ * Saves the business details from the sign-up and registers the first branch. The branch waits
+ * for SKANPROOV to review it before it can receive cartons.
+ */
+export async function submitApplicationAction(input: unknown): Promise<ApplicationResult> {
+  const parsed = retailerApplicationSchema.safeParse(input);
   if (!parsed.success) {
     const f = z.flattenError(parsed.error).fieldErrors;
     return {
       ok: false,
-      fields: { business: f.business?.[0], branch: f.branch?.[0], address: f.address?.[0], city: f.city?.[0] },
+      fields: {
+        business: f.business?.[0],
+        rcNumber: f.rcNumber?.[0],
+        storeType: f.storeType?.[0],
+        contactName: f.contactName?.[0],
+        address: f.address?.[0],
+        state: f.state?.[0],
+        lga: f.lga?.[0],
+      },
     };
+  }
+  const d = parsed.data;
+  if (!isLgaOfState(d.state, d.lga)) {
+    return { ok: false, fields: { lga: "Choose a local government area in that state" } };
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("register_retailer", {
-    p_business: parsed.data.business,
-    p_branch: parsed.data.branch,
-    p_address: parsed.data.address,
-    p_city: parsed.data.city,
+  const { error } = await supabase.rpc("submit_retailer_application", {
+    p_business: d.business,
+    p_rc: d.rcNumber,
+    p_store_type: d.storeType,
+    p_contact: d.contactName,
+    p_address: d.address,
+    p_state: d.state,
+    p_lga: d.lga,
   });
   if (error) {
     if (/already a retailer/i.test(error.message)) return { ok: true };
-    console.error("register_retailer failed", error.message);
-    return { ok: false, message: "We couldn't register your shop. Please try again." };
+    console.error("submit_retailer_application failed", error.message);
+    return { ok: false, message: "We couldn't submit your application. Please try again." };
   }
   revalidatePath("/retailer", "layout");
   return { ok: true };

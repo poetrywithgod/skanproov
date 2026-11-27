@@ -1,4 +1,9 @@
-import type { LoginInput, ManufacturerCompany, RegisterData } from "@skanproov/validation";
+import type {
+  LoginInput,
+  ManufacturerCompany,
+  RegisterData,
+  RetailerAccountData,
+} from "@skanproov/validation";
 import { createClient } from "@/lib/supabase/browser";
 
 export type AuthResult =
@@ -94,6 +99,70 @@ export async function signUpManufacturer(company: ManufacturerCompany, password:
 }
 
 export type SimpleResult = { ok: true } | { ok: false; message: string };
+
+/**
+ * Step 1 of the retailer sign-up. The form does not ask for a name yet (the contact person is
+ * asked in the business step, which then replaces this), but the profile needs one, so the start
+ * of the e-mail address stands in until then.
+ */
+export async function signUpRetailer(input: RetailerAccountData): Promise<AuthResult> {
+  const stand = input.email.split("@")[0] ?? "";
+  const supabase = createClient();
+  const { data, error } = await supabase.auth.signUp({
+    email: input.email,
+    password: input.password,
+    options: {
+      data: {
+        full_name: stand.length >= 2 ? stand : `${stand}_`,
+        phone: input.phone,
+        intended_account: "retailer",
+      },
+      emailRedirectTo: `${window.location.origin}/auth/callback`,
+    },
+  });
+  if (error) return { ok: false, message: signUpErrorMessage(error.code) };
+  return { ok: true, next: data.session ? "account" : "confirm-email" };
+}
+
+function codeError(code: string | undefined): string {
+  switch (code) {
+    case "otp_expired":
+      return "That code has expired. Request a new one and try again.";
+    case "over_request_rate_limit":
+    case "over_email_send_rate_limit":
+      return "Too many attempts. Please wait a few minutes and try again.";
+    case "validation_failed":
+    case "otp_disabled":
+    case undefined:
+      return "That code isn't right. Please check it and try again.";
+    default:
+      return "That code isn't right or has expired. Please check it or request a new one.";
+  }
+}
+
+/** Checks the 6-digit code e-mailed at sign-up. On success the person is signed in. */
+export async function verifySignupCode(email: string, code: string): Promise<SimpleResult> {
+  const supabase = createClient();
+  const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "signup" });
+  return error ? { ok: false, message: codeError(error.code) } : { ok: true };
+}
+
+/** Sends the sign-up code again. */
+export async function resendSignupCode(email: string): Promise<SimpleResult> {
+  const supabase = createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+  });
+  if (error) {
+    return error.code === "over_request_rate_limit" || error.code === "over_email_send_rate_limit"
+      ? { ok: false, message: "Too many attempts. Please wait a few minutes and try again." }
+      : { ok: false, message: GENERIC_ERROR };
+  }
+  return { ok: true };
+}
+
 
 function passwordError(code: string | undefined): string {
   switch (code) {

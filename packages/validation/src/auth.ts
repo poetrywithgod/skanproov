@@ -62,6 +62,35 @@ export const registerSchema = z
 export type RegisterInput = z.input<typeof registerSchema>;
 export type RegisterData = z.output<typeof registerSchema>;
 
+/**
+ * Step 1 of retailer sign-up: no name yet (the contact person is asked in the business step),
+ * and the terms must be accepted.
+ */
+export const retailerAccountSchema = z
+  .object({
+    email,
+    phone,
+    password: z
+      .string()
+      .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
+      .max(128, "Password is too long"),
+    confirmPassword: z.string().min(1, "Confirm your password"),
+    agree: z.literal(true, { error: "Please accept the Terms of Use and Privacy Policy" }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Passwords do not match",
+  });
+export type RetailerAccountInput = z.input<typeof retailerAccountSchema>;
+export type RetailerAccountData = z.output<typeof retailerAccountSchema>;
+
+/** The 6-digit e-mailed code. */
+export const OTP_LENGTH = 6;
+export const otpSchema = z
+  .string()
+  .trim()
+  .regex(new RegExp(`^\\d{${OTP_LENGTH}}$`), `Enter the ${OTP_LENGTH}-digit code`);
+
 /** What a signed-in person can change about themselves. */
 export const profileSchema = z.object({ fullName, phone });
 export type ProfileInput = z.input<typeof profileSchema>;

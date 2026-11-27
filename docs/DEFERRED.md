@@ -26,3 +26,7 @@ and its reminder.
 | D21 | Trusted devices, session timeout, company-wide two-factor requirement, blocked sign-in alerts, "password last changed"; two-factor is not required for code generation or exports yet | Settings > Security & MFA | Device tracking; decision on making two-factor mandatory | Phase 1 |
 | D22 | Notification preferences per category, in-app and e-mail | Settings > Preferences | Per-person notifications (they are company-wide today) and e-mail sending | Phase 1 |
 | D23 | Regional settings: time zone and date format | Settings > Preferences | Applying a per-person setting across the portal (fixed to Nigerian time today) | Later |
+| D24 | Sign-up code by SMS to the phone number | Retailer sign-up, Verify OTP | Decision (26 Nov 2026): the code goes to the e-mail address instead; an SMS provider is not chosen. The phone number is collected and stored but not verified | Later |
+| D25 | Six-digit e-mailed code (instead of a link) and the "We will email you when it is approved" message | Retailer sign-up, Verify OTP and Submit for Review | Custom SMTP, so the Confirm signup template can show the code and approval e-mails can be sent; see supabase/README.md | When SMTP is set up |
+| D26 | Review step design (step 4) | Retailer sign-up | Amaka's Review screen; today a plain confirmation with a summary | When the design arrives |
+| D27 | Terms of Use and Privacy Policy pages (the sign-up text is not linked yet) | Retailer sign-up, Create Account | The documents themselves | Before launch |
