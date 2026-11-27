@@ -6,12 +6,12 @@ import {
   HelpIcon,
   LifebuoyIcon,
   LockIcon,
+  MailIcon,
   PhoneIcon,
   ShieldIcon,
   SignOutIcon,
 } from "@/components/app/app-icons";
 import { RetailerHeader } from "@/components/retailer/retailer-header";
-import { StoreIcon } from "@/components/retailer/icons";
 import { getProfileChange, getRetailerContext } from "@/lib/retailer/data";
 import { REPORT_PATH } from "@/lib/retailer/paths";
 import { site } from "@/lib/site";
@@ -25,6 +25,12 @@ const BRANCH_STATUS = {
   rejected: { label: "Not approved", className: "bg-danger-soft text-danger" },
 } as const;
 
+const ACCOUNT_STATUS = {
+  approved: { label: "Account approved", className: "bg-retail-soft text-retail-dark" },
+  pending: { label: "Waiting for approval", className: "bg-[#fdf0dc] text-[#7a4a05]" },
+  rejected: { label: "Not approved", className: "bg-danger-soft text-danger" },
+} as const;
+
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-line bg-white">
@@ -34,13 +40,29 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-function Detail({ label, value }: { label: string; value: string | null }) {
-  return (
-    <div className="flex items-start justify-between gap-5 border-t border-row-line px-4 py-3.5 text-[15px] leading-[1.4]">
-      <dt className="shrink-0 text-muted">{label}</dt>
-      <dd className={`break-words text-right font-semibold ${value ? "text-ink" : "text-[#8f9496]"}`}>{value ?? "Not added"}</dd>
-    </div>
+/** A labelled value. With `href` the whole row opens that page. */
+function Detail({ label, value, href }: { label: string; value: string | null; href?: string }) {
+  const content = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold text-ink">{label}</span>
+        <span className={`mt-0.5 block break-words text-[14px] ${value ? "text-body" : "text-[#8f9496]"}`}>{value ?? "Not added"}</span>
+      </span>
+      {href ? <ChevronRightIcon className="size-5 shrink-0 text-[#8f9496]" /> : null}
+    </>
   );
+  const cls = "flex items-center gap-3 border-t border-row-line px-4 py-3.5";
+  return href ? (
+    <Link href={href} className={`${cls} transition-colors hover:bg-[#f9fbf9] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-retail`}>
+      {content}
+    </Link>
+  ) : (
+    <div className={cls}>{content}</div>
+  );
+}
+
+function VerifiedPill() {
+  return <span className="shrink-0 rounded-full bg-retail-soft px-3 py-1 text-xs font-semibold text-retail-dark">Verified</span>;
 }
 
 function LinkRow({ href, label, hint, Icon }: { href: string; label: string; hint?: string; Icon: React.ComponentType<React.SVGProps<SVGSVGElement>> }) {
@@ -62,18 +84,25 @@ function LinkRow({ href, label, hint, Icon }: { href: string; label: string; hin
 export default async function RetailerProfilePage({ searchParams }: { searchParams: Promise<{ sent?: string }> }) {
   const { sent } = await searchParams;
   const [user, shop, change] = await Promise.all([requireUser(), getRetailerContext(), getProfileChange()]);
+  const branch = shop?.branches[0];
+  const status = ACCOUNT_STATUS[shop?.activeBranch ? "approved" : (branch?.status ?? "pending")];
 
   return (
     <>
       <RetailerHeader />
       <div className="space-y-3 px-4 pb-4 pt-5">
+        <h1 className="text-2xl font-bold tracking-normal text-ink">Settings</h1>
+
         <section className="flex items-center gap-3.5 rounded-2xl border border-line bg-white p-4">
-          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-retail-soft text-retail-dark">
-            <StoreIcon className="size-7" />
+          <span
+            aria-hidden="true"
+            className="grid size-14 shrink-0 place-items-center rounded-2xl bg-retail text-2xl font-bold uppercase text-white"
+          >
+            {shop?.businessName.trim().charAt(0) || "S"}
           </span>
           <div className="min-w-0">
-            <h1 className="break-words text-lg font-bold leading-snug text-ink">{shop?.businessName}</h1>
-            <p className="truncate text-[13px] text-body">{user.fullName ?? user.email}</p>
+            <p className="break-words text-lg font-bold leading-snug text-ink">{shop?.businessName}</p>
+            <span className={`mt-1 inline-block rounded-full px-3 py-1 text-xs font-semibold ${status.className}`}>{status.label}</span>
           </div>
         </section>
 
@@ -85,9 +114,10 @@ export default async function RetailerProfilePage({ searchParams }: { searchPara
 
         <Card title="Business profile">
           <dl>
-            <Detail label="Business name" value={shop?.businessName ?? null} />
-            <Detail label="Type of store" value={shop?.storeType ?? null} />
-            <Detail label="RC number" value={shop?.rcNumber ?? null} />
+            <Detail label="Business name" value={shop?.businessName ?? null} href={site.retailer.businessProfile} />
+            <Detail label="Address" value={branch ? `${branch.address}, ${branch.city}` : null} />
+            <Detail label="Store type" value={shop?.storeType ?? null} href={site.retailer.businessProfile} />
+            <Detail label="RC number" value={shop?.rcNumber ?? null} href={site.retailer.businessProfile} />
           </dl>
           {change?.status === "pending" ? (
             <p className="border-t border-row-line bg-[#fdf6e9] px-4 py-3 text-[13px] leading-[1.5] text-[#7a4a05]">
@@ -100,8 +130,8 @@ export default async function RetailerProfilePage({ searchParams }: { searchPara
               Your last changes were not approved.{change.reviewNote ? ` ${change.reviewNote}` : ""}
             </p>
           ) : null}
-          <LinkRow href={site.retailer.businessProfile} label="Edit business details" hint="Checked by a Super Admin before they apply" Icon={StoreIcon} />
         </Card>
+        <p className="px-1 text-[13px] leading-[1.5] text-body">Changes are checked by a Super Admin before they apply.</p>
 
         <Card title="Branches">
           <ul>
@@ -122,14 +152,23 @@ export default async function RetailerProfilePage({ searchParams }: { searchPara
         </Card>
 
         <Card title="Contact and security">
-          <LinkRow href={site.links.editProfile} label="Your name and phone" hint={user.email} Icon={PhoneIcon} />
+          <LinkRow href={site.links.editProfile} label="Name and phone" hint={[user.fullName, user.phone].filter(Boolean).join(" · ") || "Not added"} Icon={PhoneIcon} />
+          <div className="flex items-center gap-3 border-t border-row-line px-4 py-3.5">
+            <MailIcon className="size-5 shrink-0 text-retail" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold text-ink">Email</span>
+              <span className="block truncate text-[13px] text-body">{user.email}</span>
+            </span>
+            {user.emailConfirmed ? <VerifiedPill /> : null}
+          </div>
           <LinkRow href={site.links.changePassword} label="Change password" Icon={LockIcon} />
           <LinkRow href={site.links.twoFactor} label="Two-factor sign-in" hint={user.twoFactorOn ? "On" : "Off"} Icon={ShieldIcon} />
           <LinkRow href={site.links.appLock} label="App lock" Icon={LockIcon} />
         </Card>
 
         <Card title="Support">
-          <LinkRow href={site.links.help} label="Help" Icon={HelpIcon} />
+          <LinkRow href={site.links.help} label="Help centre" hint="Guides and common questions" Icon={HelpIcon} />
+          {/* DEFERRED(D28): "Contact support" (WhatsApp, call or e-mail) needs real support contact details. */}
           <LinkRow href={REPORT_PATH} label="Report a problem" Icon={LifebuoyIcon} />
         </Card>
 
@@ -142,6 +181,8 @@ export default async function RetailerProfilePage({ searchParams }: { searchPara
             Sign out
           </button>
         </form>
+
+        <p className="pb-2 pt-1 text-center text-[13px] text-muted">SKANPROOV for Retailers</p>
       </div>
     </>
   );

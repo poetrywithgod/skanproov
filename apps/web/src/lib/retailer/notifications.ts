@@ -43,8 +43,7 @@ export async function getNotifications(shop: RetailerContext): Promise<Notificat
       return {
         id: `s-${s.id}`,
         kind,
-        title:
-          kind === "suspicious" ? "Suspicious carton on hold" : kind === "recalled" ? "Recalled carton: do not sell" : "Expired carton: do not sell",
+        title: kind === "suspicious" ? "Suspicious carton flagged" : kind === "recalled" ? "Batch recalled" : "Expiry alert",
         body: `${what} (${ref}). ${s.reason ?? "Keep it away from your shelves."}`,
         at: s.scannedAt,
         href: `${site.retailer.result}/${encodeURIComponent(s.code)}`,
@@ -53,10 +52,14 @@ export async function getNotifications(shop: RetailerContext): Promise<Notificat
     });
 
   const updates: Notification[] = [];
-  for (const b of shop.branches) {
+  for (const [index, b] of shop.branches.entries()) {
     if (!b.reviewedAt) continue;
     if (b.status === "approved")
-      updates.push({ id: `b-${b.id}`, kind: "good", title: "Branch approved", body: `${b.name} can now receive cartons.`, at: b.reviewedAt, href: site.retailer.scan, unread: b.reviewedAt > readAt });
+      updates.push(
+        index === 0
+          ? { id: `b-${b.id}`, kind: "good", title: "Registration approved", body: "Your business is approved. You can now connect with manufacturers.", at: b.reviewedAt, href: site.retailer.manufacturers, unread: b.reviewedAt > readAt }
+          : { id: `b-${b.id}`, kind: "good", title: "Branch approved", body: `${b.name} can now receive cartons.`, at: b.reviewedAt, href: site.retailer.scan, unread: b.reviewedAt > readAt },
+      );
     if (b.status === "rejected")
       updates.push({ id: `b-${b.id}`, kind: "warn", title: "Branch not approved", body: `${b.name} was not approved. Contact SKANPROOV for help.`, at: b.reviewedAt, href: site.retailer.profile, unread: b.reviewedAt > readAt });
   }
