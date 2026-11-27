@@ -55,6 +55,17 @@ link by setting the **Confirm signup** template body (Authentication → Email T
 The `/auth/confirm` route is already in the app and waits for this. `{{ .SiteURL }}` follows the
 Site URL setting above, so it works in each environment.
 
+### Making a Super Admin (until staff management exists)
+
+The Super Admin console is at `/admin` and opens only for accounts whose `account_type` is `super_admin`. Create the account by signing up normally (any role), confirm the e-mail, then in the SQL Editor:
+
+```sql
+update public.profiles set account_type = 'super_admin'
+where id = (select id from auth.users where email = 'you@example.com');
+```
+
+Signing in then goes straight to `/admin`. Use an account that is only for platform staff.
+
 ### Retailer sign-up code (needs custom SMTP)
 
 The retailer sign-up asks for a 6-digit code sent by e-mail and checks it with `verifyOtp`. Until custom

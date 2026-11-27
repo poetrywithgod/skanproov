@@ -39,6 +39,15 @@ export const site = {
     profile: "/retailer/profile",
     businessProfile: "/retailer/profile/business",
   },
+  admin: {
+    home: "/admin", // the Super Admin console
+    fraud: "/admin/fraud",
+    applications: "/admin/applications",
+    payments: "/admin/payments",
+    staff: "/admin/staff",
+    notifications: "/admin/notifications",
+    settings: "/admin/settings",
+  },
   manufacturer: {
     signup: "/manufacturer/signup",
     register: "/manufacturer/register", // business details, then waits for approval
