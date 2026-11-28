@@ -1,0 +1,65 @@
+import type { FraudSeverity, FraudStatus } from "@skanproov/validation";
+
+export type { FraudSeverity, FraudStatus };
+
+export type FraudTab = "open" | "critical" | "unassigned" | "resolved";
+export const FRAUD_TABS: readonly { id: FraudTab; label: string }[] = [
+  { id: "open", label: "Open" },
+  { id: "critical", label: "Critical" },
+  { id: "unassigned", label: "Unassigned" },
+  { id: "resolved", label: "Resolved" },
+];
+
+export const SEVERITY_LABEL: Record<FraudSeverity, string> = { critical: "Critical", high: "High", medium: "Medium", low: "Low" };
+
+/** How long staff have to respond, by severity. The database sets the deadline from the same rule. */
+export const SEVERITY_WINDOW: Record<FraudSeverity, string> = {
+  critical: "Respond within 24 hours",
+  high: "Respond within 48 hours",
+  medium: "Respond within 5 days",
+  low: "Monitor only, no deadline",
+};
+
+export const STATUS_LABEL: Record<FraudStatus, string> = {
+  open: "Open",
+  under_investigation: "Under investigation",
+  awaiting_manufacturer: "Awaiting manufacturer",
+  needs_more_data: "Needs more data",
+  resolved: "Resolved",
+};
+
+export type FraudSummary = {
+  open: number;
+  overdue: number;
+  critical: number;
+  criticalUnassigned: number;
+  unassigned: number;
+  resolved: number;
+  resolvedThisMonth: number;
+  total: number;
+  totalThisMonth: number;
+};
+
+export type FraudCaseRow = {
+  id: string;
+  caseNo: number;
+  productName: string;
+  batchNumber: string;
+  manufacturerName: string;
+  severity: FraudSeverity;
+  status: FraudStatus;
+  analystId: string | null;
+  analystName: string | null;
+  openedAt: string;
+  dueAt: string | null;
+  overdue: boolean;
+};
+
+export type StaffMember = { id: string; name: string };
+
+export const PAGE_SIZE = 10;
+
+/** FC-0007 */
+export function caseCode(caseNo: number): string {
+  return `FC-${String(caseNo).padStart(4, "0")}`;
+}
