@@ -4,12 +4,23 @@ import { notFound } from "next/navigation";
 import { AdminTopBar } from "@/components/admin/admin-top-bar";
 import { SeverityBadge, StatusBadge } from "@/components/admin/fraud/badges";
 import { DetailActions } from "@/components/admin/fraud/detail-actions";
-import { caseCode, getStaff, type FraudSeverity, type FraudStatus } from "@/lib/admin/fraud";
+import { WorkPanel } from "@/components/admin/fraud/work-panel";
+import { CLASSIFICATION_LABEL, caseCode, getStaff, type FraudClassification, type FraudSeverity, type FraudStatus } from "@/lib/admin/fraud";
 import { dueLabel, formatDate, formatDateTime } from "@/lib/admin/format";
 import { site } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Fraud case", robots: { index: false, follow: false } };
+
+const RESULT_LABEL: Record<string, string> = {
+  genuine: "Genuine",
+  duplicate: "Duplicate code",
+  recalled: "Recalled",
+  expired: "Expired",
+  not_verified: "Not verified",
+  safe: "Safe",
+  suspicious: "Suspicious",
+};
 
 const KIND_LABEL: Record<string, string> = { suspected_fake: "Suspected fake", tampered_seal: "Tampered seal" };
 
@@ -29,19 +40,22 @@ export default async function FraudCasePage({ params }: { params: Promise<{ id: 
   const supabase = await createClient();
   const { data: row } = await supabase
     .from("fraud_cases")
-    .select("id, case_no, product_name, manufacturer_name, batch_number, severity, status, analyst_id, opened_at, due_at")
+    .select("id, case_no, product_name, manufacturer_name, batch_number, severity, status, analyst_id, opened_at, due_at, classification, closing_summary")
     .eq("id", id)
     .maybeSingle();
   if (!row) notFound();
 
-  const [staff, notes, reports] = await Promise.all([
+  const [staff, timeline, notes, reports] = await Promise.all([
     getStaff(),
+    supabase.rpc("fraud_case_timeline", { p_case: id, p_limit: 20 }),
     supabase.from("fraud_case_notes").select("id, author_id, kind, body, created_at").eq("case_id", id).order("created_at", { ascending: false }),
     supabase.from("product_reports").select("id, kind, place, details, created_at").eq("fraud_case_id", id).order("created_at", { ascending: false }),
   ]);
   const names = new Map(staff.map((s) => [s.id, s.name]));
   const analyst = row.analyst_id ? (names.get(row.analyst_id) ?? "Unknown") : null;
   const resolved = row.status === "resolved";
+  const classification = row.classification as FraudClassification | null;
+  const events = (timeline.data ?? []) as { happened_at: string; source: string; result: string }[];
 
   return (
     <>
@@ -65,12 +79,34 @@ export default async function FraudCasePage({ params }: { params: Promise<{ id: 
           {resolved ? null : <DetailActions caseId={row.id} caseNo={row.case_no} severity={row.severity as FraudSeverity} analystId={row.analyst_id} staff={staff} />}
         </div>
 
-        <dl className="grid gap-5 rounded-2xl border border-line bg-white p-5 sm:grid-cols-2 xl:grid-cols-4">
+        <dl className="grid gap-5 rounded-2xl border border-line bg-white p-5 sm:grid-cols-2 xl:grid-cols-3">
           <Item label="Manufacturer">{row.manufacturer_name}</Item>
           <Item label="Analyst">{analyst ?? <span className="font-normal text-muted">Unassigned</span>}</Item>
           <Item label="Opened">{formatDate(row.opened_at)}</Item>
           <Item label="Response">{resolved ? "Resolved" : dueLabel(row.due_at)}</Item>
+          <Item label="Classification">{classification ? CLASSIFICATION_LABEL[classification] : <span className="font-normal text-muted">Not classified</span>}</Item>
+          {row.closing_summary ? <Item label="Closing summary">{row.closing_summary}</Item> : null}
         </dl>
+
+        {resolved ? null : <WorkPanel caseId={row.id} status={row.status as FraudStatus} classification={classification} />}
+
+        <section className="rounded-2xl border border-line bg-white p-5">
+          <h2 className="text-base font-semibold tracking-normal text-ink">Scans of this batch</h2>
+          {events.length === 0 ? (
+            <p className="mt-3 text-sm text-muted">No scans recorded for this batch yet.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-row-line">
+              {events.map((e, i) => (
+                <li key={`${e.happened_at}-${i}`} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                  <span className="text-ink">
+                    {e.source === "retailer" ? "Retailer carton scan" : "Consumer scan"} · {RESULT_LABEL[e.result] ?? e.result}
+                  </span>
+                  <span className="text-[13px] text-muted">{formatDateTime(e.happened_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="rounded-2xl border border-line bg-white p-5">
@@ -107,10 +143,10 @@ export default async function FraudCasePage({ params }: { params: Promise<{ id: 
           </section>
         </div>
 
-        {/* DEFERRED(D30): scan timeline, map, evidence, classification and escalation arrive with the next part of Fraud. */}
+        {/* DEFERRED(D30): map, evidence photos, manufacturer notification and Other cases. */}
         <p className="rounded-2xl border border-dashed border-line-strong bg-white p-5 text-sm text-body">
           <span className="mr-2 rounded-full bg-pill px-2.5 py-1 text-xs font-medium text-muted">Not connected yet</span>
-          Scan timeline, map, evidence, classifying the case, escalating to the manufacturer and closing the case come in the next part.
+          Map of where scans happened, evidence photos, the manufacturer being told automatically on escalation, and the design\u2019s Other cases panel.
         </p>
       </main>
     </>

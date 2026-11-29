@@ -21,3 +21,27 @@ export const assignCaseSchema = z.object({
   analystId: z.uuid("Choose who will investigate"),
 });
 export type AssignCaseInput = z.infer<typeof assignCaseSchema>;
+
+export const FRAUD_CLASSIFICATIONS = ["confirmed_counterfeit", "suspicious", "false_alarm"] as const;
+export const fraudClassificationSchema = z.enum(FRAUD_CLASSIFICATIONS);
+export type FraudClassification = z.infer<typeof fraudClassificationSchema>;
+
+export const addNoteSchema = z.object({
+  caseId: z.uuid(),
+  kind: z.enum(["observation", "evidence", "action"]),
+  body: z.string().trim().min(1, "Write the note first").max(2000, "Keep the note under 2000 characters"),
+});
+
+export const classifyCaseSchema = z.object({ caseId: z.uuid(), classification: fraudClassificationSchema });
+
+/** Working statuses staff can move a case to. Escalating needs a message for the manufacturer. */
+export const setStatusSchema = z.object({
+  caseId: z.uuid(),
+  status: z.enum(["under_investigation", "awaiting_manufacturer", "needs_more_data"]),
+  message: z.string().trim().max(1000, "Keep the message under 1000 characters").default(""),
+});
+
+export const closeCaseSchema = z.object({
+  caseId: z.uuid(),
+  summary: z.string().trim().min(3, "Write a short closing summary").max(1000, "Keep the summary under 1000 characters"),
+});

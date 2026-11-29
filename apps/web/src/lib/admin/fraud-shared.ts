@@ -1,6 +1,12 @@
-import type { FraudSeverity, FraudStatus } from "@skanproov/validation";
+import type { FraudClassification, FraudSeverity, FraudStatus } from "@skanproov/validation";
 
-export type { FraudSeverity, FraudStatus };
+export type { FraudClassification, FraudSeverity, FraudStatus };
+
+export const CLASSIFICATION_LABEL: Record<FraudClassification, string> = {
+  confirmed_counterfeit: "Confirmed counterfeit",
+  suspicious: "Suspicious",
+  false_alarm: "False alarm",
+};
 
 export type FraudTab = "open" | "critical" | "unassigned" | "resolved";
 export const FRAUD_TABS: readonly { id: FraudTab; label: string }[] = [

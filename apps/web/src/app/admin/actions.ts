@@ -1,6 +1,6 @@
 "use server";
 
-import { assignCaseSchema, updateSeveritySchema } from "@skanproov/validation";
+import { addNoteSchema, assignCaseSchema, classifyCaseSchema, closeCaseSchema, setStatusSchema, updateSeveritySchema } from "@skanproov/validation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { site } from "@/lib/site";
@@ -15,6 +15,11 @@ const FRIENDLY: Record<string, string> = {
   "not a staff member": "Choose a member of staff.",
   "case not found": "We could not find that case.",
   "not allowed": "You do not have access to this.",
+  "same classification": "The case is already classified that way.",
+  "same status": "The case already has that status.",
+  "message required": "Write the message for the manufacturer.",
+  "summary required": "Write a short closing summary.",
+  "classify first": "Classify the case before closing it.",
 };
 
 function friendly(message: string): string {
@@ -48,4 +53,41 @@ export async function updateSeverityAction(input: unknown): Promise<AdminActionR
   if (error) return { ok: false, message: friendly(error.message) };
   refresh(parsed.data.caseId);
   return { ok: true };
+}
+
+async function run(rpc: string, args: Record<string, unknown>, caseId: string): Promise<AdminActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc(rpc, args);
+  if (error) return { ok: false, message: friendly(error.message) };
+  refresh(caseId);
+  return { ok: true };
+}
+
+function firstError(error: z.ZodError): string {
+  const f = z.flattenError(error).fieldErrors as Record<string, string[] | undefined>;
+  return Object.values(f).flat()[0] ?? "Check the details and try again.";
+}
+
+export async function addNoteAction(input: unknown): Promise<AdminActionResult> {
+  const p = addNoteSchema.safeParse(input);
+  if (!p.success) return { ok: false, message: firstError(p.error) };
+  return run("add_fraud_note", { p_case: p.data.caseId, p_kind: p.data.kind, p_body: p.data.body }, p.data.caseId);
+}
+
+export async function classifyCaseAction(input: unknown): Promise<AdminActionResult> {
+  const p = classifyCaseSchema.safeParse(input);
+  if (!p.success) return { ok: false, message: firstError(p.error) };
+  return run("classify_fraud_case", { p_case: p.data.caseId, p_classification: p.data.classification }, p.data.caseId);
+}
+
+export async function setStatusAction(input: unknown): Promise<AdminActionResult> {
+  const p = setStatusSchema.safeParse(input);
+  if (!p.success) return { ok: false, message: firstError(p.error) };
+  return run("set_fraud_status", { p_case: p.data.caseId, p_status: p.data.status, p_message: p.data.message }, p.data.caseId);
+}
+
+export async function closeCaseAction(input: unknown): Promise<AdminActionResult> {
+  const p = closeCaseSchema.safeParse(input);
+  if (!p.success) return { ok: false, message: firstError(p.error) };
+  return run("close_fraud_case", { p_case: p.data.caseId, p_summary: p.data.summary }, p.data.caseId);
 }
