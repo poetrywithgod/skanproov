@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { AdminTopBar } from "@/components/admin/admin-top-bar";
 import { SeverityBadge, StatusBadge } from "@/components/admin/fraud/badges";
 import { DetailActions } from "@/components/admin/fraud/detail-actions";
-import { WorkPanel } from "@/components/admin/fraud/work-panel";
+import { CaseToolbar } from "@/components/admin/fraud/case-toolbar";
+import { NoteForm } from "@/components/admin/fraud/note-form";
 import { CLASSIFICATION_LABEL, caseCode, getStaff, type FraudClassification, type FraudSeverity, type FraudStatus } from "@/lib/admin/fraud";
 import { dueLabel, formatDate, formatDateTime } from "@/lib/admin/format";
 import { site } from "@/lib/site";
@@ -40,14 +41,14 @@ export default async function FraudCasePage({ params }: { params: Promise<{ id: 
   const supabase = await createClient();
   const { data: row } = await supabase
     .from("fraud_cases")
-    .select("id, case_no, product_name, manufacturer_name, batch_number, severity, status, analyst_id, opened_at, due_at, classification, closing_summary")
+    .select("id, case_no, product_name, manufacturer_name, batch_number, severity, status, analyst_id, opened_at, due_at, classification, closing_summary, escalated_at")
     .eq("id", id)
     .maybeSingle();
   if (!row) notFound();
 
   const [staff, timeline, notes, reports] = await Promise.all([
     getStaff(),
-    supabase.rpc("fraud_case_timeline", { p_case: id, p_limit: 20 }),
+    supabase.rpc("fraud_case_timeline", { p_case: id, p_limit: 100 }),
     supabase.from("fraud_case_notes").select("id, author_id, kind, body, created_at").eq("case_id", id).order("created_at", { ascending: false }),
     supabase.from("product_reports").select("id, kind, place, details, created_at").eq("fraud_case_id", id).order("created_at", { ascending: false }),
   ]);
@@ -61,22 +62,37 @@ export default async function FraudCasePage({ params }: { params: Promise<{ id: 
     <>
       <AdminTopBar title="Fraud" />
       <main className="space-y-6 px-5 py-6 sm:px-8">
-        <Link href={site.admin.fraud} className="text-sm text-body hover:underline">
-          ← All fraud cases
-        </Link>
+        <nav aria-label="Breadcrumb" className="text-sm text-muted">
+          <Link href={site.admin.fraud} className="hover:underline">
+            Fraud cases
+          </Link>
+          <span aria-hidden="true"> › </span>
+          <span className="text-body">{caseCode(row.case_no)}</span>
+        </nav>
 
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-semibold tracking-tight text-ink">{caseCode(row.case_no)}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-ink">
+              {caseCode(row.case_no)} · {row.product_name}
+            </h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <SeverityBadge severity={row.severity as FraudSeverity} />
               <StatusBadge status={row.status as FraudStatus} />
+              <span className="text-sm text-muted">Batch {row.batch_number}</span>
             </div>
-            <p className="mt-1 text-[15px] text-body">
-              {row.product_name}, batch {row.batch_number}
-            </p>
           </div>
-          {resolved ? null : <DetailActions caseId={row.id} caseNo={row.case_no} severity={row.severity as FraudSeverity} analystId={row.analyst_id} staff={staff} />}
+          {resolved ? null : (
+            <CaseToolbar
+              caseId={row.id}
+              caseCode={caseCode(row.case_no)}
+              status={row.status as FraudStatus}
+              classification={classification}
+              manufacturerName={row.manufacturer_name}
+              escalatedAt={row.escalated_at}
+              scanCount={events.length}
+              reportCount={(reports.data ?? []).length}
+            />
+          )}
         </div>
 
         <dl className="grid gap-5 rounded-2xl border border-line bg-white p-5 sm:grid-cols-2 xl:grid-cols-3">
@@ -88,7 +104,7 @@ export default async function FraudCasePage({ params }: { params: Promise<{ id: 
           {row.closing_summary ? <Item label="Closing summary">{row.closing_summary}</Item> : null}
         </dl>
 
-        {resolved ? null : <WorkPanel caseId={row.id} status={row.status as FraudStatus} classification={classification} />}
+        {resolved ? null : <DetailActions caseId={row.id} caseNo={row.case_no} severity={row.severity as FraudSeverity} analystId={row.analyst_id} staff={staff} />}
 
         <section className="rounded-2xl border border-line bg-white p-5">
           <h2 className="text-base font-semibold tracking-normal text-ink">Scans of this batch</h2>
@@ -96,7 +112,7 @@ export default async function FraudCasePage({ params }: { params: Promise<{ id: 
             <p className="mt-3 text-sm text-muted">No scans recorded for this batch yet.</p>
           ) : (
             <ul className="mt-3 divide-y divide-row-line">
-              {events.map((e, i) => (
+              {events.slice(0, 20).map((e, i) => (
                 <li key={`${e.happened_at}-${i}`} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                   <span className="text-ink">
                     {e.source === "retailer" ? "Retailer carton scan" : "Consumer scan"} · {RESULT_LABEL[e.result] ?? e.result}
@@ -129,7 +145,7 @@ export default async function FraudCasePage({ params }: { params: Promise<{ id: 
           </section>
 
           <section className="rounded-2xl border border-line bg-white p-5">
-            <h2 className="text-base font-semibold tracking-normal text-ink">Activity</h2>
+            <h2 className="text-base font-semibold tracking-normal text-ink">Investigation notes</h2>
             <ul className="mt-3 divide-y divide-row-line">
               {(notes.data ?? []).map((n) => (
                 <li key={n.id} className="py-3">
@@ -140,6 +156,7 @@ export default async function FraudCasePage({ params }: { params: Promise<{ id: 
                 </li>
               ))}
             </ul>
+            {resolved ? null : <NoteForm caseId={row.id} />}
           </section>
         </div>
 

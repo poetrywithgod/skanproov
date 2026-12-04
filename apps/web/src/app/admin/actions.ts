@@ -1,6 +1,6 @@
 "use server";
 
-import { addNoteSchema, assignCaseSchema, classifyCaseSchema, closeCaseSchema, setStatusSchema, updateSeveritySchema } from "@skanproov/validation";
+import { addNoteSchema, assignCaseSchema, classifyCaseSchema, closeCaseSchema, escalateCaseSchema, setStatusSchema, updateSeveritySchema } from "@skanproov/validation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { site } from "@/lib/site";
@@ -77,7 +77,7 @@ export async function addNoteAction(input: unknown): Promise<AdminActionResult> 
 export async function classifyCaseAction(input: unknown): Promise<AdminActionResult> {
   const p = classifyCaseSchema.safeParse(input);
   if (!p.success) return { ok: false, message: firstError(p.error) };
-  return run("classify_fraud_case", { p_case: p.data.caseId, p_classification: p.data.classification }, p.data.caseId);
+  return run("classify_fraud_case", { p_case: p.data.caseId, p_classification: p.data.classification, p_note: p.data.note }, p.data.caseId);
 }
 
 export async function setStatusAction(input: unknown): Promise<AdminActionResult> {
@@ -86,8 +86,22 @@ export async function setStatusAction(input: unknown): Promise<AdminActionResult
   return run("set_fraud_status", { p_case: p.data.caseId, p_status: p.data.status, p_message: p.data.message }, p.data.caseId);
 }
 
+export async function escalateCaseAction(input: unknown): Promise<AdminActionResult> {
+  const p = escalateCaseSchema.safeParse(input);
+  if (!p.success) return { ok: false, message: firstError(p.error) };
+  return run(
+    "escalate_fraud_case",
+    { p_case: p.data.caseId, p_message: p.data.message, p_scans: p.data.includeScans, p_reports: p.data.includeReports },
+    p.data.caseId,
+  );
+}
+
 export async function closeCaseAction(input: unknown): Promise<AdminActionResult> {
   const p = closeCaseSchema.safeParse(input);
   if (!p.success) return { ok: false, message: firstError(p.error) };
-  return run("close_fraud_case", { p_case: p.data.caseId, p_summary: p.data.summary }, p.data.caseId);
+  return run(
+    "close_fraud_case",
+    { p_case: p.data.caseId, p_classification: p.data.classification, p_summary: p.data.summary, p_resolution: p.data.resolution },
+    p.data.caseId,
+  );
 }

@@ -74,5 +74,5 @@ export const getStaff = cache(async (): Promise<StaffMember[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_staff");
   if (error) console.error("Could not load the staff list", error.message);
-  return ((data ?? []) as { id: string; full_name: string }[]).map((s) => ({ id: s.id, name: s.full_name }));
+  return ((data ?? []) as { id: string; full_name: string; open_cases: number | string }[]).map((s) => ({ id: s.id, name: s.full_name, openCases: Number(s.open_cases) }));
 });

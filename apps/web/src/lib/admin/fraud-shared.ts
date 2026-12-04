@@ -4,6 +4,7 @@ export type { FraudClassification, FraudSeverity, FraudStatus };
 
 export const CLASSIFICATION_LABEL: Record<FraudClassification, string> = {
   confirmed_counterfeit: "Confirmed counterfeit",
+  product_leak: "Product leak",
   suspicious: "Suspicious",
   false_alarm: "False alarm",
 };
@@ -61,7 +62,15 @@ export type FraudCaseRow = {
   overdue: boolean;
 };
 
-export type StaffMember = { id: string; name: string };
+export type StaffMember = { id: string; name: string; openCases: number };
+
+/** What each classification means, as shown in the Classify and Close pop-ups. */
+export const CLASSIFICATION_HELP: Record<FraudClassification, string> = {
+  confirmed_counterfeit: "Product is not made by the manufacturer",
+  product_leak: "Genuine product sold outside the approved channel",
+  suspicious: "Signs of fraud, not yet proven",
+  false_alarm: "Scans have a valid explanation",
+};
 
 export const PAGE_SIZE = 10;
 

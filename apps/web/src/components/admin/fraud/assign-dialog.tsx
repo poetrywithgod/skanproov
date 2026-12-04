@@ -37,23 +37,28 @@ export function AssignDialog({
 
   return (
     <Modal title={currentId ? "Reassign analyst" : "Assign analyst"} onClose={onClose}>
-      <p className="mt-1 text-sm text-body">Case {caseCode}. The person you choose investigates it.</p>
+      <p className="mt-1 text-sm text-muted">{caseCode}</p>
       <form onSubmit={submit} className="mt-4 space-y-4">
-        <label className="block">
-          <span className="text-sm font-medium text-ink">Analyst</span>
-          <select
-            value={analyst}
-            onChange={(event) => setAnalyst(event.target.value)}
-            className="mt-1.5 h-11 w-full rounded-xl border border-field-border bg-white px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-retail"
-          >
-            <option value="">Choose a member of staff</option>
-            {staff.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium text-ink">Who should investigate this case?</legend>
+          {staff.map((member) => (
+            <label
+              key={member.id}
+              className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 ${analyst === member.id ? "border-retail bg-retail-soft" : "border-line hover:bg-pill"}`}
+            >
+              <input type="radio" name="analyst" value={member.id} checked={analyst === member.id} onChange={() => setAnalyst(member.id)} className="size-4 accent-retail" />
+              <span>
+                <span className="block text-sm font-medium text-ink">
+                  {member.name}
+                  {member.id === currentId ? " (current)" : ""}
+                </span>
+                <span className="block text-xs text-muted">
+                  {member.openCases} open {member.openCases === 1 ? "case" : "cases"}
+                </span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
         {error ? (
           <p role="alert" className="text-sm text-danger">
             {error}
@@ -68,7 +73,7 @@ export function AssignDialog({
             disabled={pending || !analyst || analyst === currentId}
             className="h-11 rounded-xl bg-retail px-5 text-sm font-medium text-white hover:bg-retail-dark disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {pending ? "Saving…" : "Assign"}
+            {pending ? "Saving…" : "Assign analyst"}
           </button>
         </div>
       </form>
