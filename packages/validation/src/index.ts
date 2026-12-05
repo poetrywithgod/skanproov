@@ -14,3 +14,4 @@ export * from "./team";
 export * from "./settings";
 export * from "./recall";
 export * from "./fraud";
+export * from "./applications";

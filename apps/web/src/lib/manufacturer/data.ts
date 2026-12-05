@@ -7,8 +7,9 @@ export interface ManufacturerApplication {
   rcNumber: string;
   category: string;
   city: string;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "awaiting_information" | "approved" | "rejected";
   reviewNote: string | null;
+  infoRequest: string | null;
   submittedAt: string;
 }
 
@@ -26,6 +27,7 @@ export const getMyApplication = cache(async (): Promise<ManufacturerApplication 
     city: row.city,
     status: row.status as ManufacturerApplication["status"],
     reviewNote: row.review_note,
+    infoRequest: row.info_request ?? null,
     submittedAt: row.created_at,
   };
 });

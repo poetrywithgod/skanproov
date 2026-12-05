@@ -1,6 +1,6 @@
 "use server";
 
-import { addNoteSchema, assignCaseSchema, classifyCaseSchema, closeCaseSchema, escalateCaseSchema, setStatusSchema, updateSeveritySchema } from "@skanproov/validation";
+import { addNoteSchema, assignApplicationSchema, assignCaseSchema, classifyCaseSchema, closeCaseSchema, escalateCaseSchema, reviewApplicationSchema, setStatusSchema, updateSeveritySchema } from "@skanproov/validation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { site } from "@/lib/site";
@@ -20,6 +20,10 @@ const FRIENDLY: Record<string, string> = {
   "message required": "Write the message for the manufacturer.",
   "summary required": "Write a short closing summary.",
   "classify first": "Classify the case before closing it.",
+  "only pending": "Only an application waiting for review can be approved or sent a request.",
+  "already decided": "This application has already been decided.",
+  "application not found": "We could not find that application.",
+  "message too long": "That message is too long.",
 };
 
 function friendly(message: string): string {
@@ -104,4 +108,25 @@ export async function closeCaseAction(input: unknown): Promise<AdminActionResult
     { p_case: p.data.caseId, p_classification: p.data.classification, p_summary: p.data.summary, p_resolution: p.data.resolution },
     p.data.caseId,
   );
+}
+
+export async function assignApplicationAction(input: unknown): Promise<AdminActionResult> {
+  const p = assignApplicationSchema.safeParse(input);
+  if (!p.success) return { ok: false, message: firstError(p.error) };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_assign_application", { p_kind: p.data.kind, p_id: p.data.id, p_reviewer: p.data.reviewerId });
+  if (error) return { ok: false, message: friendly(error.message) };
+  revalidatePath(site.admin.applications);
+  return { ok: true };
+}
+
+export async function reviewApplicationAction(input: unknown): Promise<AdminActionResult> {
+  const p = reviewApplicationSchema.safeParse(input);
+  if (!p.success) return { ok: false, message: firstError(p.error) };
+  const message = p.data.action === "request_info" && p.data.extra ? `${p.data.message}\n\n${p.data.extra}` : p.data.message;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_review_application", { p_kind: p.data.kind, p_id: p.data.id, p_action: p.data.action, p_message: message });
+  if (error) return { ok: false, message: friendly(error.message) };
+  revalidatePath(site.admin.applications);
+  return { ok: true };
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InformationRequest } from "@/components/application/information-request";
 import type { ManufacturerApplication } from "@/lib/manufacturer/data";
 import { site } from "@/lib/site";
 
@@ -7,6 +8,11 @@ const COPY = {
     title: "We are checking your details",
     body: "This usually takes one to two working days. We will e-mail you as soon as your manufacturer account is ready.",
     tone: "bg-brand-soft text-brand-900",
+  },
+  awaiting_information: {
+    title: "We need a little more information",
+    body: "Your application is paused until you answer below. Once you do, it goes back into review.",
+    tone: "bg-warn-soft text-warn",
   },
   approved: {
     title: "You are approved",
@@ -30,6 +36,8 @@ export function ApplicationStatus({ application }: { application: ManufacturerAp
         <p className="mt-2 text-sm leading-relaxed text-body">{copy.body}</p>
         {application.reviewNote ? <p className="mt-2 text-sm font-medium text-ink">{application.reviewNote}</p> : null}
       </div>
+
+      {application.status === "awaiting_information" && application.infoRequest ? <InformationRequest request={application.infoRequest} /> : null}
 
       <dl className="divide-y divide-row-line rounded-xl border border-line bg-white text-[15px]">
         {[

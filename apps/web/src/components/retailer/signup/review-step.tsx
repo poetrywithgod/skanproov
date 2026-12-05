@@ -8,13 +8,17 @@ export type ReviewSummary = {
   address: string;
   /** City or LGA (and state, when known). */
   place: string;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "awaiting_information" | "approved" | "rejected";
 };
 
 const COPY = {
   pending: {
     title: "Your application is with SKANPROOV",
     body: "We review every business before it can receive cartons. We will email you when it is approved, or if we need more information. You can look around the app while you wait.",
+  },
+  awaiting_information: {
+    title: "We need a little more information",
+    body: "Your application is paused until you answer SKANPROOV's request. Open Settings in the app to read it and reply.",
   },
   approved: {
     title: "Your business is approved",
@@ -49,14 +53,16 @@ export function ReviewStep({ summary }: { summary: ReviewSummary }) {
         role="status"
       >
         <span
-          className={`size-3 shrink-0 rounded-full ${summary.status === "pending" ? "bg-warn" : summary.status === "approved" ? "bg-brand" : "bg-danger"}`}
+          className={`size-3 shrink-0 rounded-full ${summary.status === "pending" || summary.status === "awaiting_information" ? "bg-warn" : summary.status === "approved" ? "bg-brand" : "bg-danger"}`}
           aria-hidden="true"
         />
         <span className="text-base font-medium text-ink">
           Status:{" "}
           {summary.status === "pending"
             ? "Pending review"
-            : summary.status === "approved"
+            : summary.status === "awaiting_information"
+              ? "Awaiting your answer"
+              : summary.status === "approved"
               ? "Approved"
               : "More information needed"}
         </span>

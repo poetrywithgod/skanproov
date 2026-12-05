@@ -12,6 +12,7 @@ import {
   SignOutIcon,
 } from "@/components/app/app-icons";
 import { RetailerHeader } from "@/components/retailer/retailer-header";
+import { InformationRequest } from "@/components/application/information-request";
 import { getProfileChange, getRetailerContext } from "@/lib/retailer/data";
 import { REPORT_PATH } from "@/lib/retailer/paths";
 import { site } from "@/lib/site";
@@ -22,12 +23,14 @@ export const metadata: Metadata = { title: "Profile", robots: { index: false } }
 const BRANCH_STATUS = {
   approved: { label: "Approved", className: "bg-retail-soft text-retail-dark" },
   pending: { label: "Waiting for approval", className: "bg-[#fdf0dc] text-[#7a4a05]" },
+  awaiting_information: { label: "We need more information", className: "bg-[#fdf0dc] text-[#7a4a05]" },
   rejected: { label: "Not approved", className: "bg-danger-soft text-danger" },
 } as const;
 
 const ACCOUNT_STATUS = {
   approved: { label: "Account approved", className: "bg-retail-soft text-retail-dark" },
   pending: { label: "Waiting for approval", className: "bg-[#fdf0dc] text-[#7a4a05]" },
+  awaiting_information: { label: "We need more information", className: "bg-[#fdf0dc] text-[#7a4a05]" },
   rejected: { label: "Not approved", className: "bg-danger-soft text-danger" },
 } as const;
 
@@ -92,6 +95,8 @@ export default async function RetailerProfilePage({ searchParams }: { searchPara
       <RetailerHeader />
       <div className="space-y-3 px-4 pb-4 pt-5">
         <h1 className="text-2xl font-bold tracking-normal text-ink">Settings</h1>
+
+        {branch?.status === "awaiting_information" && shop?.infoRequest ? <InformationRequest request={shop.infoRequest} /> : null}
 
         <section className="flex items-center gap-3.5 rounded-2xl border border-line bg-white p-4">
           <span

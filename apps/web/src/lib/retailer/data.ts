@@ -7,7 +7,7 @@ export interface Branch {
   name: string;
   address: string;
   city: string;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "awaiting_information" | "approved" | "rejected";
   reviewedAt: string | null;
 }
 
@@ -16,6 +16,9 @@ export interface RetailerContext {
   businessName: string;
   storeType: string | null;
   rcNumber: string | null;
+  /** What SKANPROOV asked for while the application waits for more information. */
+  infoRequest: string | null;
+  infoRequestedAt: string | null;
   /** When "Mark all read" was last pressed. Notifications newer than this are unread. */
   notificationsReadAt: string | null;
   branches: Branch[];
@@ -26,7 +29,7 @@ export interface RetailerContext {
 /** The signed-in person's shop, or null if they have not registered one. Cached per request. */
 export const getRetailerContext = cache(async (): Promise<RetailerContext | null> => {
   const supabase = await createClient();
-  const { data: retailer, error } = await supabase.from("retailers").select("id, business_name, store_type, rc_number, notifications_read_at").maybeSingle();
+  const { data: retailer, error } = await supabase.from("retailers").select("id, business_name, store_type, rc_number, notifications_read_at, info_request, info_requested_at").maybeSingle();
   if (error) console.error("Could not load the retailer", error.message);
   if (!retailer) return null;
 
@@ -50,6 +53,8 @@ export const getRetailerContext = cache(async (): Promise<RetailerContext | null
     businessName: retailer.business_name,
     storeType: retailer.store_type,
     rcNumber: retailer.rc_number,
+    infoRequest: retailer.info_request,
+    infoRequestedAt: retailer.info_requested_at,
     notificationsReadAt: retailer.notifications_read_at,
     branches,
     activeBranch: branches.find((b) => b.status === "approved") ?? null,

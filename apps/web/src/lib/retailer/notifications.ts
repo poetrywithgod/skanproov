@@ -52,6 +52,9 @@ export async function getNotifications(shop: RetailerContext): Promise<Notificat
     });
 
   const updates: Notification[] = [];
+  if (shop.branches[0]?.status === "awaiting_information" && shop.infoRequest && shop.infoRequestedAt) {
+    updates.push({ id: "info-request", kind: "warn", title: "We need more information", body: shop.infoRequest, at: shop.infoRequestedAt, href: site.retailer.profile, unread: shop.infoRequestedAt > readAt });
+  }
   for (const [index, b] of shop.branches.entries()) {
     if (!b.reviewedAt) continue;
     if (b.status === "approved")
