@@ -22,7 +22,7 @@ export const getFraudSummary = cache(async (): Promise<FraudSummary> => {
   };
 });
 
-export type FraudQuery = { tab: FraudTab; search: string; severity: string; status: string; page: number };
+export type FraudQuery = { tab: FraudTab; search: string; severity: string; status: string; page: number; pageSize?: number };
 
 /** One page of cases, and how many match the filters in all. */
 export async function getFraudCases(query: FraudQuery): Promise<{ rows: FraudCaseRow[]; total: number }> {
@@ -32,8 +32,8 @@ export async function getFraudCases(query: FraudQuery): Promise<{ rows: FraudCas
     p_search: query.search || null,
     p_severity: query.severity || null,
     p_status: query.status || null,
-    p_limit: PAGE_SIZE,
-    p_offset: (query.page - 1) * PAGE_SIZE,
+    p_limit: query.pageSize ?? PAGE_SIZE,
+    p_offset: (query.page - 1) * (query.pageSize ?? PAGE_SIZE),
   });
   if (error) console.error("Could not load the fraud cases", error.message);
   const list = (data ?? []) as {
