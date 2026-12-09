@@ -4,6 +4,7 @@ import { AdminTopBar } from "@/components/admin/admin-top-bar";
 import { ApplicationFilters } from "@/components/admin/applications/filters";
 import { AppStatusBadge } from "@/components/admin/applications/badges";
 import { ApplicationRowActions } from "@/components/admin/applications/row-actions";
+import { DownloadIcon } from "@/components/admin/icons";
 import { formatDate } from "@/lib/admin/format";
 import { getStaff } from "@/lib/admin/fraud";
 import { APP_PAGE_SIZE, APPLICATION_TABS, applicationCode, daysWaiting, getApplications, getApplicationSummary, KIND_LABEL, TARGET_DAYS, type ApplicationTab } from "@/lib/admin/applications";
@@ -13,8 +14,8 @@ export const metadata: Metadata = { title: "Applications", robots: { index: fals
 
 type Search = { tab?: string; q?: string; kind?: string; reviewer?: string; page?: string };
 
-function Tile({ label, value, note, tone }: { label: string; value: number; note: string; tone?: "warn" | "good" | "muted" }) {
-  const color = tone === "warn" ? "text-danger" : tone === "good" ? "text-retail-dark" : "text-muted";
+function Tile({ label, value, note, tone }: { label: string; value: number; note: string; tone?: "warn" | "amber" | "good" | "blue" | "muted" }) {
+  const color = tone === "warn" ? "text-danger" : tone === "amber" ? "text-warn" : tone === "good" ? "text-retail-dark" : tone === "blue" ? "text-blue-700" : "text-muted";
   return (
     <div className="p-5">
       <p className="text-sm text-muted">{label}</p>
@@ -33,8 +34,6 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
   const [summary, { rows, total }, staff] = await Promise.all([getApplicationSummary(), getApplications(query), getStaff()]);
   const counts: Partial<Record<ApplicationTab, number>> = { open: summary.open, pending: summary.pending, awaiting: summary.awaiting };
   const pages = Math.max(1, Math.ceil(total / APP_PAGE_SIZE));
-  const from = total === 0 ? 0 : (page - 1) * APP_PAGE_SIZE + 1;
-  const to = Math.min(total, page * APP_PAGE_SIZE);
   const open = tab === "open" || tab === "pending" || tab === "awaiting";
 
   const href = (changes: Record<string, string | undefined>, base: string = site.admin.applications) => {
@@ -55,31 +54,32 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
             <h1 className="text-2xl font-semibold tracking-tight text-ink">Applications</h1>
             <p className="mt-1 text-[15px] text-body">Review and approve manufacturer and retailer registrations.</p>
           </div>
-          <a href={href({ page: undefined }, `${site.admin.applications}/export`)} className="inline-flex h-11 items-center rounded-xl border border-line bg-white px-5 text-sm font-medium text-retail-dark hover:bg-pill">
+          <a href={href({ page: undefined }, `${site.admin.applications}/export`)} className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-white px-5 text-sm font-medium text-retail-dark hover:bg-pill">
+            <DownloadIcon className="size-[18px]" />
             Export list
           </a>
         </div>
 
         <div className="grid divide-y divide-line rounded-2xl border border-line bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-5">
           <Tile label="Pending review" value={summary.pending} note={`${summary.overdue} over ${TARGET_DAYS}-day target`} tone={summary.overdue > 0 ? "warn" : "muted"} />
-          <Tile label="Awaiting information" value={summary.awaiting} note="Applicant to respond" tone="muted" />
+          <Tile label="Awaiting information" value={summary.awaiting} note="Applicant to respond" tone="amber" />
           <Tile label="Approved" value={summary.approved} note={`+${summary.approvedThisMonth} this month`} tone="good" />
           <Tile label="Rejected" value={summary.rejected} note={`+${summary.rejectedThisMonth} this month`} tone="muted" />
-          <Tile label="Total received" value={summary.total} note={`+${summary.totalThisMonth} this month`} tone="muted" />
+          <Tile label="Total received" value={summary.total} note={`+${summary.totalThisMonth} this month`} tone="blue" />
         </div>
 
         <section className="rounded-2xl border border-line bg-white">
           <div className="space-y-4 border-b border-line p-4 sm:p-5">
-            <nav aria-label="Application groups" className="flex gap-1 overflow-x-auto">
+            <nav aria-label="Application groups" className="flex gap-6 overflow-x-auto border-b border-line">
               {APPLICATION_TABS.map((t) => (
                 <Link
                   key={t.id}
                   href={href({ tab: t.id === "open" ? undefined : t.id })}
                   aria-current={t.id === tab ? "page" : undefined}
-                  className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium ${t.id === tab ? "bg-retail-soft text-retail-dark" : "text-body hover:bg-pill"}`}
+                  className={`-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-3 pt-1 text-sm font-medium ${t.id === tab ? "border-retail text-retail-dark" : "border-transparent text-body hover:text-ink"}`}
                 >
                   {t.label}
-                  {counts[t.id] !== undefined ? <span className="ml-1 text-muted">{counts[t.id]}</span> : null}
+                  {counts[t.id] !== undefined ? <span className={`grid min-w-6 place-items-center rounded-full px-1.5 py-0.5 text-xs ${t.id === tab ? "bg-retail-soft text-retail-dark" : "bg-pill text-body"}`}>{counts[t.id]}</span> : null}
                 </Link>
               ))}
             </nav>
@@ -110,7 +110,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
                     const isOpen = row.status === "pending" || row.status === "awaiting_information";
                     return (
                       <tr key={`${row.kind}-${row.id}`} className="border-b border-row-line last:border-0">
-                        <td className="px-5 py-4">
+                        <td className={`border-l-4 px-5 py-4 ${isOpen && over > 0 ? "border-l-danger" : "border-l-transparent"}`}>
                           <Link href={`${site.admin.applications}/${row.kind}/${row.id}`} className="font-medium text-ink hover:underline">
                             {row.name}
                           </Link>
@@ -122,17 +122,17 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
                         <td className="px-3 py-4">
                           {isOpen ? (
                             <>
-                              <p className="font-medium text-ink">{days === 0 ? "Today" : `${days} ${days === 1 ? "day" : "days"}`}</p>
+                              <p className={over > 0 ? "font-semibold text-danger" : "text-body"}>{days === 0 ? "Today" : `${days} ${days === 1 ? "day" : "days"}`}</p>
                               {over > 0 ? <p className="text-xs text-danger">{over} over target</p> : null}
                             </>
                           ) : (
-                            <span className="text-muted">-</span>
+                            <span className="text-muted">—</span>
                           )}
                         </td>
                         <td className="px-3 py-4">
                           <AppStatusBadge status={row.status} />
                         </td>
-                        <td className="px-3 py-4 text-body">{row.reviewerName ?? <span className="text-muted">Unassigned</span>}</td>
+                        <td className="px-3 py-4 text-body">{row.reviewerName ?? <span className="rounded-full bg-danger-soft px-2.5 py-1 text-xs font-medium text-danger">Unassigned</span>}</td>
                         <td className="px-5 py-4">
                           <ApplicationRowActions row={row} />
                         </td>
@@ -147,20 +147,24 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
           {total > 0 ? (
             <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3.5 text-sm text-body">
               <p>
-                Showing {from}–{to} of {total}
+                Showing {rows.length} of {total}
                 {open ? ` · oldest first · ${TARGET_DAYS}-day service target` : ""}
               </p>
               <div className="flex gap-2">
                 {page > 1 ? (
-                  <Link href={href({ page: String(page - 1) })} className="rounded-lg border border-line px-3.5 py-1.5 hover:bg-pill">
+                  <Link href={href({ page: String(page - 1) })} className="rounded-lg border border-line px-3.5 py-1.5 font-medium text-retail-dark hover:bg-pill">
                     Previous
                   </Link>
-                ) : null}
+                ) : (
+                  <span className="rounded-lg border border-line px-3.5 py-1.5 font-medium text-muted/60">Previous</span>
+                )}
                 {page < pages ? (
-                  <Link href={href({ page: String(page + 1) })} className="rounded-lg border border-line px-3.5 py-1.5 hover:bg-pill">
+                  <Link href={href({ page: String(page + 1) })} className="rounded-lg border border-line px-3.5 py-1.5 font-medium text-retail-dark hover:bg-pill">
                     Next
                   </Link>
-                ) : null}
+                ) : (
+                  <span className="rounded-lg border border-line px-3.5 py-1.5 font-medium text-muted/60">Next</span>
+                )}
               </div>
             </div>
           ) : null}

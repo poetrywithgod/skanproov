@@ -4,7 +4,7 @@ export type { ApplicationKind, ApplicationStatus };
 
 /** Days a review should take, from submission. */
 export const TARGET_DAYS = 5;
-export const APP_PAGE_SIZE = 10;
+export const APP_PAGE_SIZE = 8;
 
 export type ApplicationTab = "open" | "pending" | "awaiting" | "approved" | "rejected";
 export const APPLICATION_TABS: readonly { id: ApplicationTab; label: string }[] = [

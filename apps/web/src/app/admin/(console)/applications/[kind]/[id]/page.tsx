@@ -5,7 +5,8 @@ import { AdminTopBar } from "@/components/admin/admin-top-bar";
 import { AppStatusBadge, KindBadge } from "@/components/admin/applications/badges";
 import { ReviewerSelect } from "@/components/admin/applications/reviewer-select";
 import { ApplicationToolbar } from "@/components/admin/applications/toolbar";
-import { formatDate, formatDateTime } from "@/lib/admin/format";
+import { DownloadIcon, EyeIcon } from "@/components/admin/icons";
+import { formatDate, formatDayMonth, formatNoteDate } from "@/lib/admin/format";
 import { getStaff } from "@/lib/admin/fraud";
 import { applicationCode, DOCUMENT_LABEL, daysWaiting, EVENT_LABEL, getApplicationDetail, TARGET_DAYS } from "@/lib/admin/applications";
 import { site } from "@/lib/site";
@@ -21,9 +22,12 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-function size(bytes: number): string {
-  return bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`;
+function extension(fileName: string): string {
+  const ext = fileName.split(".").pop()?.toUpperCase() ?? "FILE";
+  return ext.length > 4 ? "FILE" : ext;
 }
+
+const cardHead = "border-b border-line px-5 py-4 text-base font-semibold tracking-normal text-ink";
 
 export default async function ApplicationPage({ params }: { params: Promise<{ kind: string; id: string }> }) {
   const { kind, id } = await params;
@@ -55,7 +59,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ ki
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <KindBadge kind={app.kind} />
               <AppStatusBadge status={app.status} />
-              {open ? <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${days > TARGET_DAYS ? "bg-danger-soft text-danger" : "bg-pill text-body"}`}>{days === 0 ? "Today" : `${days} ${days === 1 ? "day" : "days"}`}</span> : null}
+              {open ? <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${days > TARGET_DAYS ? "bg-danger-soft text-danger" : "bg-pill text-body"}`}>{days === 0 ? "Submitted today" : `${days} ${days === 1 ? "day" : "days"} waiting`}</span> : null}
             </div>
           </div>
           <ApplicationToolbar kind={app.kind} id={app.id} code={code} name={app.name} status={app.status} />
@@ -77,7 +81,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ ki
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="space-y-6">
             <section className="rounded-2xl border border-line bg-white">
-              <h2 className="border-b border-line px-5 py-4 text-base font-semibold tracking-normal text-ink">Business information</h2>
+              <h2 className={cardHead}>Business information</h2>
               <dl className="grid gap-5 p-5 sm:grid-cols-2">
                 <Row label="Business name">{app.name}</Row>
                 <Row label="Business type">{app.business.type}</Row>
@@ -89,13 +93,13 @@ export default async function ApplicationPage({ params }: { params: Promise<{ ki
             </section>
 
             <section className="rounded-2xl border border-line bg-white">
-              <h2 className="border-b border-line px-5 py-4 text-base font-semibold tracking-normal text-ink">Registration details</h2>
+              <h2 className={cardHead}>Registration details</h2>
               <dl className="grid gap-5 p-5 sm:grid-cols-2">
-                <Row label="RC number">{app.registration.rcNumber}</Row>
+                <Row label="RC number">{app.registration.rcNumber ? <span className="font-mono">{app.registration.rcNumber}</span> : null}</Row>
                 {app.kind === "manufacturer" ? (
                   <>
-                    <Row label="Regulatory registration number">{app.registration.regulatoryNumber}</Row>
-                    <Row label="Tax identification number">{app.registration.tin}</Row>
+                    <Row label="Regulatory registration number">{app.registration.regulatoryNumber ? <span className="font-mono">{app.registration.regulatoryNumber}</span> : null}</Row>
+                    <Row label="Tax identification number">{app.registration.tin ? <span className="font-mono">{app.registration.tin}</span> : null}</Row>
                     <Row label="Year incorporated">{app.registration.yearIncorporated}</Row>
                   </>
                 ) : null}
@@ -115,18 +119,23 @@ export default async function ApplicationPage({ params }: { params: Promise<{ ki
                     const q = new URLSearchParams({ path: doc.path });
                     return (
                       <li key={doc.path} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                        <div className="min-w-0">
-                          <p className="text-[15px] font-medium text-ink">{DOCUMENT_LABEL[doc.kind] ?? doc.kind}</p>
-                          <p className="truncate text-[13px] text-muted">
-                            {doc.fileName} · {size(doc.sizeBytes)} · {formatDate(doc.uploadedAt)}
-                          </p>
+                        <div className="flex min-w-0 items-center gap-4">
+                          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-pill text-[11px] font-semibold text-body">{extension(doc.fileName)}</span>
+                          <div className="min-w-0">
+                            <p className="text-[15px] font-medium text-ink">{DOCUMENT_LABEL[doc.kind] ?? doc.kind}</p>
+                            <p className="truncate text-[13px] text-muted">
+                              {doc.kind === "registration_certificate" || doc.kind === "regulatory_certificate" ? "Registration document" : "Supporting document"} · {formatDayMonth(doc.uploadedAt)}
+                            </p>
+                          </div>
                         </div>
+                        {/* DEFERRED(D35): the design's "Expires soon" tag needs expiry dates, which are not collected. */}
                         <div className="flex gap-2">
-                          <a href={`${site.admin.applications}/document?${q}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center rounded-lg border border-line px-3.5 text-sm font-medium text-retail-dark hover:bg-pill">
+                          <a href={`${site.admin.applications}/document?${q}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3.5 text-sm font-medium text-retail-dark hover:bg-pill">
+                            <EyeIcon className="size-4" />
                             Preview
                           </a>
-                          <a href={`${site.admin.applications}/document?${q}&download=1`} className="inline-flex h-9 items-center rounded-lg border border-line px-3.5 text-sm font-medium text-retail-dark hover:bg-pill">
-                            Download
+                          <a href={`${site.admin.applications}/document?${q}&download=1`} aria-label={`Download ${DOCUMENT_LABEL[doc.kind] ?? doc.kind}`} className="grid size-9 place-items-center rounded-lg border border-line text-retail-dark hover:bg-pill">
+                            <DownloadIcon className="size-4" />
                           </a>
                         </div>
                       </li>
@@ -138,36 +147,41 @@ export default async function ApplicationPage({ params }: { params: Promise<{ ki
           </div>
 
           <div className="space-y-6">
-            <section className="rounded-2xl border border-line bg-white p-5">
-              <h2 className="text-base font-semibold tracking-normal text-ink">Review status</h2>
-              <div className="mt-4 flex items-baseline justify-between text-sm">
-                <span className="text-muted">Days waiting</span>
-                <span className={`font-semibold ${open && days > TARGET_DAYS ? "text-danger" : "text-ink"}`}>
-                  {open ? days : "-"} <span className="font-normal text-muted">/ {TARGET_DAYS} target</span>
-                </span>
-              </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-track" aria-hidden="true">
-                <div className={`h-full rounded-full ${open && days > TARGET_DAYS ? "bg-danger" : "bg-retail"}`} style={{ width: `${open ? fill : 0}%` }} />
-              </div>
-              <p className="mt-2 text-[13px] text-muted">Submitted {formatDate(app.submittedAt)}</p>
-              <p className="mt-5 text-sm font-medium text-ink">Assigned reviewer</p>
-              <div className="mt-1.5">
-                <ReviewerSelect kind={app.kind} id={app.id} current={app.reviewerId} staff={staff} disabled={!open} />
+            <section className="rounded-2xl border border-line bg-white">
+              <h2 className={cardHead}>Review status</h2>
+              <div className="p-5">
+                <div className="flex items-baseline justify-between text-sm">
+                  <span className="text-muted">Days waiting</span>
+                  <span className={`font-semibold ${open && days > TARGET_DAYS ? "text-danger" : "text-ink"}`}>
+                    {open ? days : "—"} <span className="font-normal text-muted">/ {TARGET_DAYS} target</span>
+                  </span>
+                </div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-track" aria-hidden="true">
+                  <div className={`h-full rounded-full ${open && days > TARGET_DAYS ? "bg-danger" : "bg-retail"}`} style={{ width: `${open ? fill : 0}%` }} />
+                </div>
+                <p className="mt-2 text-[13px] text-muted">Submitted {formatDate(app.submittedAt)}</p>
+                <p className="mt-5 text-sm font-medium text-ink">Assigned reviewer</p>
+                <div className="mt-1.5">
+                  <ReviewerSelect kind={app.kind} id={app.id} current={app.reviewerId} staff={staff} disabled={!open} />
+                </div>
               </div>
             </section>
 
-            <section className="rounded-2xl border border-line bg-white p-5">
-              <h2 className="text-base font-semibold tracking-normal text-ink">Application history</h2>
-              <ol className="mt-3 divide-y divide-row-line">
-                {app.history.map((h, i) => (
-                  <li key={`${h.at}-${i}`} className="py-3">
-                    <p className="text-[13px] text-muted">
-                      {formatDateTime(h.at)} · {EVENT_LABEL[h.event] ?? h.event}
-                      {h.actor ? ` · ${h.actor}` : ""}
-                    </p>
-                    {h.body ? <p className="mt-0.5 whitespace-pre-line text-sm text-ink">{h.body}</p> : null}
-                  </li>
-                ))}
+            <section className="rounded-2xl border border-line bg-white">
+              <h2 className={cardHead}>Application history</h2>
+              <ol className="relative m-5 space-y-5 before:absolute before:bottom-2 before:left-[4px] before:top-2 before:w-px before:bg-line">
+                {[...app.history]
+                  .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+                  .map((h, i) => (
+                    <li key={`${h.at}-${i}`} className="relative pl-7">
+                      <span aria-hidden="true" className={`absolute left-0 top-1.5 size-[9px] rounded-full ${i === 0 ? "bg-blue-700" : "bg-line-strong"}`} />
+                      <p className="text-[13px] text-muted">
+                        {formatNoteDate(h.at)} · {EVENT_LABEL[h.event] ?? h.event}
+                        {h.actor ? ` · ${h.actor}` : ""}
+                      </p>
+                      {h.body ? <p className="mt-0.5 whitespace-pre-line text-sm text-ink">{h.body}</p> : null}
+                    </li>
+                  ))}
               </ol>
             </section>
           </div>

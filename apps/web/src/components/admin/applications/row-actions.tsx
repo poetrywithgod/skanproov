@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { applicationCode, type ApplicationRow } from "@/lib/admin/applications-shared";
+import { applicationCode, daysWaiting, TARGET_DAYS, type ApplicationRow } from "@/lib/admin/applications-shared";
 import { site } from "@/lib/site";
 import { ReviewDialog, type ReviewDialogKind } from "./review-dialogs";
 
@@ -14,6 +14,7 @@ export function ApplicationRowActions({ row }: { row: ApplicationRow }) {
   const href = `${site.admin.applications}/${row.kind}/${row.id}`;
   const code = applicationCode(row.appNo);
   const open = row.status === "pending" || row.status === "awaiting_information";
+  const overdue = open && daysWaiting(row.submittedAt) > TARGET_DAYS;
 
   useEffect(() => {
     if (!menu) return;
@@ -38,7 +39,7 @@ export function ApplicationRowActions({ row }: { row: ApplicationRow }) {
     <div className="flex items-center justify-end gap-2">
       <Link
         href={href}
-        className={`inline-flex h-9 items-center rounded-lg px-4 text-sm font-medium ${open ? "bg-retail text-white hover:bg-retail-dark" : "border border-line text-retail-dark hover:bg-pill"}`}
+        className={`inline-flex h-9 items-center rounded-lg px-4 text-sm font-medium ${overdue ? "bg-retail text-white hover:bg-retail-dark" : "border border-retail text-retail hover:bg-retail-soft"}`}
       >
         {open ? "Review" : "View"}
       </Link>
@@ -66,7 +67,7 @@ export function ApplicationRowActions({ row }: { row: ApplicationRow }) {
                     Approve
                   </button>
                   <button type="button" role="menuitem" className={item} onClick={() => pick("request_info")}>
-                    Request information
+                    Request Information
                   </button>
                 </>
               ) : null}
