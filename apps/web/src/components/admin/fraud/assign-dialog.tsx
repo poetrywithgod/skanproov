@@ -36,8 +36,7 @@ export function AssignDialog({
   };
 
   return (
-    <Modal title={currentId ? "Reassign analyst" : "Assign analyst"} onClose={onClose}>
-      <p className="mt-1 text-sm text-muted">{caseCode}</p>
+    <Modal title={currentId ? "Reassign analyst" : "Assign analyst"} code={caseCode} onClose={onClose}>
       <form onSubmit={submit} className="mt-4 space-y-4">
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium text-ink">Who should investigate this case?</legend>

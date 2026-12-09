@@ -50,6 +50,19 @@ export function CaseMenu({ caseId, caseNo, severity, analystId, staff }: { caseI
           <button type="button" role="menuitem" className={item} onClick={() => { setMenu(false); setDialog("severity"); }}>
             Update Severity
           </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={item}
+            onClick={() => {
+              setMenu(false);
+              const box = document.getElementById("new-note-text");
+              box?.scrollIntoView({ behavior: "smooth", block: "center" });
+              box?.focus({ preventScroll: true });
+            }}
+          >
+            Add Investigation Note
+          </button>
         </div>
       ) : null}
       {dialog === "assign" ? <AssignDialog caseId={caseId} caseCode={code} staff={staff} currentId={analystId} onClose={() => setDialog(null)} /> : null}

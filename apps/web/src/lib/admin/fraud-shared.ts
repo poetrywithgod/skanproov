@@ -27,6 +27,14 @@ export const SEVERITY_WINDOW: Record<FraudSeverity, string> = {
   low: "Monitor only, no deadline",
 };
 
+/** What each level means and how long the team has to respond, as shown in the Update severity pop-up. */
+export const SEVERITY_HELP: Record<FraudSeverity, string> = {
+  critical: "Health risk or spreading across regions. Respond within 24h.",
+  high: "Confirmed pattern in multiple locations. Respond within 48h.",
+  medium: "Isolated but credible reports. Respond within 5 days.",
+  low: "Weak signal, monitor only.",
+};
+
 export const STATUS_LABEL: Record<FraudStatus, string> = {
   open: "Open",
   under_investigation: "Under Investigation",

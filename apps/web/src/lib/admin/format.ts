@@ -38,3 +38,21 @@ export function timeAgo(iso: string, now = Date.now()): string {
 export function compactNumber(value: number): string {
   return value < 10_000 ? value.toLocaleString("en-NG") : new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
 }
+
+/** "27 Oct, 11:05" */
+export function formatNoteDate(iso: string): string {
+  const d = new Date(iso);
+  const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" }).format(d);
+  const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Africa/Lagos" }).format(d);
+  return `${day}, ${time}`;
+}
+
+/** Day and month, "27 Oct" */
+export function formatDayMonth(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" }).format(new Date(iso));
+}
+
+/** Time of day, "09:41" */
+export function formatClock(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Africa/Lagos" }).format(new Date(iso));
+}

@@ -6,8 +6,9 @@ import { SeverityBadge, StatusBadge } from "@/components/admin/fraud/badges";
 import { CaseMenu } from "@/components/admin/fraud/case-menu";
 import { CaseToolbar } from "@/components/admin/fraud/case-toolbar";
 import { NoteForm } from "@/components/admin/fraud/note-form";
-import { CLASSIFICATION_LABEL, caseCode, getRelatedCases, getStaff, SEVERITY_LABEL, type FraudClassification, type FraudSeverity, type FraudStatus } from "@/lib/admin/fraud";
-import { dueLabel, formatDate, formatDateTime } from "@/lib/admin/format";
+import { CLASSIFICATION_LABEL, caseCode, getRelatedCases, getStaff, SEVERITY_LABEL, STATUS_LABEL, type FraudClassification, type FraudSeverity, type FraudStatus } from "@/lib/admin/fraud";
+import { AlertIcon } from "@/components/admin/icons";
+import { dueLabel, formatClock, formatDate, formatDateTime, formatDayMonth, formatNoteDate } from "@/lib/admin/format";
 import { site } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
@@ -33,9 +34,19 @@ const RESULT_STYLE: Record<string, string> = {
 };
 
 const KIND_LABEL: Record<string, string> = { suspected_fake: "Suspected fake", tampered_seal: "Tampered seal" };
-const NOTE_LABEL: Record<string, string> = { observation: "Observation", evidence: "Evidence", action: "Action", system: "System" };
+const NOTE_LABEL: Record<string, string> = { observation: "Observation", evidence: "Evidence collected", action: "Action taken", system: "System" };
+const RESULT_DETAIL: Record<string, string> = {
+  genuine: "Code verified as genuine",
+  duplicate: "Code already scanned before",
+  recalled: "Batch was recalled",
+  expired: "Product past its expiry date",
+  not_verified: "Code not verified",
+  safe: "Carton checked as safe",
+  suspicious: "Carton flagged as suspicious",
+};
 
-const card = "rounded-2xl border border-line bg-white p-5";
+const card = "rounded-2xl border border-line bg-white";
+const cardHead = "flex items-center justify-between gap-3 border-b border-line px-5 py-4";
 const heading = "text-base font-semibold tracking-normal text-ink";
 
 function Item({ label, children }: { label: string; children: React.ReactNode }) {
@@ -49,12 +60,12 @@ function Item({ label, children }: { label: string; children: React.ReactNode })
 
 function NotConnected({ title, note }: { title: string; note: string }) {
   return (
-    <section className="rounded-2xl border border-dashed border-line-strong bg-white p-5">
-      <div className="flex items-center justify-between gap-3">
+    <section className="rounded-2xl border border-dashed border-line-strong bg-white">
+      <div className={cardHead}>
         <h2 className={heading}>{title}</h2>
         <span className="shrink-0 rounded-full bg-pill px-2.5 py-1 text-xs font-medium text-muted">Not connected yet</span>
       </div>
-      <p className="mt-2 text-sm leading-relaxed text-body">{note}</p>
+      <p className="px-5 py-5 text-sm leading-relaxed text-body">{note}</p>
     </section>
   );
 }
@@ -126,152 +137,179 @@ export default async function FraudCasePage({ params }: { params: Promise<{ id: 
           )}
         </div>
 
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-          <div className="space-y-6">
-            <section className={card} aria-labelledby="case-info">
-              <div className="flex items-center justify-between gap-3">
-                <h2 id="case-info" className={heading}>
-                  Case Information
-                </h2>
-                {resolved ? null : <CaseMenu caseId={row.id} caseNo={row.case_no} severity={row.severity as FraudSeverity} analystId={row.analyst_id} staff={staff} />}
-              </div>
-              <div className="mt-4 flex gap-5">
-                {/* DEFERRED(D38): the product photo. Products have no photo on file yet. */}
-                <div className="hidden size-28 shrink-0 place-items-center rounded-xl border border-dashed border-line-strong bg-pill px-2 text-center text-xs text-muted sm:grid">No product photo yet</div>
-                <dl className="grid flex-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-                  <Item label="Manufacturer">{row.manufacturer_name}</Item>
-                  <Item label="Batch number">{row.batch_number}</Item>
-                  <Item label="Date reported">{formatDateTime(row.opened_at)}</Item>
-                  <Item label="Source of report">{reportList.length > 0 ? "Consumer report" : "Scan activity"}</Item>
-                  <Item label="Assigned analyst">{analyst ?? <span className="font-normal text-muted">Unassigned</span>}</Item>
-                  <Item label="Severity">{SEVERITY_LABEL[row.severity as FraudSeverity]}</Item>
-                  <Item label="Current status">
-                    <StatusBadge status={row.status as FraudStatus} />
-                  </Item>
-                  <Item label="Case ID">{code}</Item>
-                  <Item label="Response">{resolved ? "Resolved" : dueLabel(row.due_at)}</Item>
-                  <Item label="Classification">{classification ? CLASSIFICATION_LABEL[classification] : <span className="font-normal text-muted">Not classified</span>}</Item>
-                  {row.closing_summary ? (
-                    <div className="sm:col-span-2">
-                      <Item label="Closing summary">{row.closing_summary}</Item>
-                    </div>
-                  ) : null}
-                </dl>
-              </div>
-            </section>
+        <section className={card} aria-labelledby="case-info">
+          <div className={cardHead}>
+            <h2 id="case-info" className={heading}>
+              Case Information
+            </h2>
+            {resolved ? null : <CaseMenu caseId={row.id} caseNo={row.case_no} severity={row.severity as FraudSeverity} analystId={row.analyst_id} staff={staff} />}
+          </div>
+          <div className="flex gap-6 p-5">
+            {/* DEFERRED(D38): the product photo. Products have no photo on file yet. */}
+            <div className="hidden size-28 shrink-0 place-items-center rounded-xl border border-dashed border-line-strong bg-pill px-2 text-center text-xs text-muted sm:grid">No product photo yet</div>
+            <dl className="grid flex-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
+              <Item label="Manufacturer">{row.manufacturer_name}</Item>
+              <Item label="Batch number">{row.batch_number}</Item>
+              <Item label="Date reported">{formatDateTime(row.opened_at)}</Item>
+              <Item label="Source of report">{reportList.length > 0 ? "Consumer report" : "Scan activity"}</Item>
+              <Item label="Assigned analyst">{analyst ?? <span className="font-normal text-muted">Unassigned</span>}</Item>
+              <Item label="Severity">{SEVERITY_LABEL[row.severity as FraudSeverity]}</Item>
+              <Item label="Current status">{STATUS_LABEL[row.status as FraudStatus]}</Item>
+              <Item label="Case ID">
+                <span className="font-mono">{code}</span>
+              </Item>
+              <Item label="Response">{resolved ? "Resolved" : dueLabel(row.due_at)}</Item>
+              <Item label="Classification">{classification ? CLASSIFICATION_LABEL[classification] : <span className="font-normal text-muted">Not classified</span>}</Item>
+              {row.closing_summary ? (
+                <div className="sm:col-span-2">
+                  <Item label="Closing summary">{row.closing_summary}</Item>
+                </div>
+              ) : null}
+            </dl>
+          </div>
+        </section>
 
+        <div className="grid items-start gap-6 xl:grid-cols-[3fr_2fr]">
+          <div className="space-y-6">
             <section className={card} aria-labelledby="timeline">
-              <div className="flex items-center justify-between gap-3">
+              <div className={cardHead}>
                 <h2 id="timeline" className={heading}>
                   Scan Timeline
                 </h2>
-                <span className="text-sm text-muted">{events.length.toLocaleString("en-NG")} {events.length === 1 ? "scan" : "scans"}</span>
+                <span className="text-sm text-muted">
+                  {events.length.toLocaleString("en-NG")} {events.length === 1 ? "scan" : "scans"}
+                </span>
               </div>
-              {flagged >= 2 ? (
-                <p role="status" className="mt-3 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
-                  <strong className="font-semibold">Unusual pattern.</strong> {flagged} scans of this batch came back as duplicate or suspicious.
-                </p>
-              ) : null}
-              {events.length === 0 ? (
-                <p className="mt-3 text-sm text-muted">No scans recorded for this batch yet.</p>
-              ) : (
-                <>
-                  <ul className="mt-3 divide-y divide-row-line">
-                    {shown.map((e, i) => (
-                      <li key={`${e.happened_at}-${i}`} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-                        <span>
-                          <span className="block font-medium text-ink">{e.source === "retailer" ? "Retailer carton scan" : "Consumer scan"}</span>
-                          <span className="block text-[13px] text-muted">{formatDateTime(e.happened_at)}</span>
-                        </span>
-                        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${RESULT_STYLE[e.result] ?? "bg-pill text-body"}`}>{RESULT_LABEL[e.result] ?? e.result}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  {events.length > shown.length ? <p className="mt-2 text-xs text-muted">Showing the latest {shown.length} of {events.length}.</p> : null}
-                </>
-              )}
-            </section>
-
-            {/* DEFERRED(D02): the map needs scan locations. */}
-            <NotConnected title="Map View" note="Where the scans happened. Waits for a place lookup for scan locations (D02)." />
-          </div>
-
-          <div className="space-y-6">
-            <section className={card} aria-labelledby="reports">
-              <h2 id="reports" className={heading}>
-                Related Reports
-              </h2>
-              {/* DEFERRED(D30, D33): evidence photos. There is no evidence storage yet. */}
-              <p className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-dashed border-line-strong px-4 py-3 text-sm text-body">
-                <span>Evidence submitted</span>
-                <span className="rounded-full bg-pill px-2.5 py-1 text-xs font-medium text-muted">Not connected yet</span>
-              </p>
-              <h3 className="mt-5 text-sm font-semibold text-ink">Consumer complaints</h3>
-              {reportList.length === 0 ? (
-                <p className="mt-2 text-sm text-muted">No reports linked to this case.</p>
-              ) : (
-                <ul className="mt-2 divide-y divide-row-line">
-                  {reportList.map((r) => (
-                    <li key={r.id} className="py-3">
-                      <p className="text-sm font-medium text-ink">
-                        {KIND_LABEL[r.kind] ?? r.kind} <span className="font-normal text-muted">· {formatDate(r.created_at)}</span>
+              <div className="p-5">
+                {flagged >= 2 ? (
+                  <div role="status" className="flex gap-3 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3.5 text-warn">
+                    <AlertIcon className="mt-0.5 size-5 shrink-0" />
+                    <div>
+                      <p className="text-sm font-semibold">Unusual pattern</p>
+                      <p className="mt-0.5 text-sm text-ink">
+                        {flagged} of {events.length} scans of this batch came back as duplicate or suspicious.
                       </p>
-                      {r.place ? <p className="text-[13px] text-muted">Seen at {r.place}</p> : null}
-                      {r.details ? <p className="mt-1 text-sm text-body">{r.details}</p> : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section className={card} aria-labelledby="other-cases">
-              <h2 id="other-cases" className={heading}>
-                Other Cases, Same Product or Batch
-              </h2>
-              {related.length === 0 ? (
-                <p className="mt-3 text-sm text-muted">No other cases on this product or batch.</p>
-              ) : (
-                <ul className="mt-2 divide-y divide-row-line">
-                  {related.map((c) => (
-                    <li key={c.id}>
-                      <Link href={`${site.admin.fraud}/${c.id}`} className="flex flex-wrap items-center justify-between gap-3 py-3 hover:bg-pill sm:px-2">
-                        <span className="min-w-0">
-                          <span className="block text-sm font-medium text-ink">
-                            {caseCode(c.caseNo)} · {c.productName}
+                    </div>
+                  </div>
+                ) : null}
+                {events.length === 0 ? (
+                  <p className="text-sm text-muted">No scans recorded for this batch yet.</p>
+                ) : (
+                  <>
+                    <ul className={`divide-y divide-row-line ${flagged >= 2 ? "mt-3" : ""}`}>
+                      {shown.map((e, i) => (
+                        <li key={`${e.happened_at}-${i}`} className="grid grid-cols-[64px_1fr_auto] items-center gap-3 py-3.5 text-sm">
+                          <span className="font-mono text-[13px] leading-snug text-ink">
+                            {formatDayMonth(e.happened_at)}
+                            <span className="block text-muted">{formatClock(e.happened_at)}</span>
                           </span>
-                          <span className="block text-[13px] text-muted">
-                            Batch {c.batchNumber} · {formatDate(c.openedAt)}
+                          <span className="min-w-0">
+                            <span className="block text-ink">{e.source === "retailer" ? "Retailer carton scan" : "Consumer scan"}</span>
+                            <span className="block text-[13px] text-muted">{RESULT_DETAIL[e.result] ?? ""}</span>
                           </span>
-                        </span>
-                        <StatusBadge status={c.status} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                          <span className={`rounded-md px-2.5 py-1 text-xs font-medium ${RESULT_STYLE[e.result] ?? "bg-pill text-body"}`}>{RESULT_LABEL[e.result] ?? e.result}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {events.length > shown.length ? (
+                      <p className="mt-2 text-xs text-muted">
+                        Showing the latest {shown.length} of {events.length}.
+                      </p>
+                    ) : null}
+                  </>
+                )}
+              </div>
             </section>
 
             <section className={card} aria-labelledby="notes">
-              <div className="flex items-center justify-between gap-3">
+              <div className={cardHead}>
                 <h2 id="notes" className={heading}>
                   Investigation Notes
                 </h2>
-                <span className="text-sm text-muted">{noteList.length} {noteList.length === 1 ? "note" : "notes"}</span>
+                <span className="text-sm text-muted">
+                  {noteList.length} {noteList.length === 1 ? "note" : "notes"}
+                </span>
               </div>
-              {noteList.length > 0 ? (
-                <ol className="mt-4 space-y-4 border-l border-line pl-5">
-                  {noteList.map((n) => (
-                    <li key={n.id} className="relative">
-                      <span aria-hidden="true" className="absolute -left-[26px] top-1.5 size-2.5 rounded-full bg-retail" />
-                      <p className="text-[13px] text-muted">
-                        {formatDateTime(n.created_at)} · {n.author_id ? (names.get(n.author_id) ?? "Staff") : "SKANPROOV"} · {NOTE_LABEL[n.kind] ?? n.kind}
-                      </p>
-                      <p className="mt-0.5 text-sm text-ink">{n.body}</p>
-                    </li>
-                  ))}
-                </ol>
-              ) : null}
-              {resolved ? null : <NoteForm caseId={row.id} />}
+              <div className="p-5">
+                {noteList.length > 0 ? (
+                  <ol className="relative space-y-5 before:absolute before:bottom-2 before:left-[4px] before:top-2 before:w-px before:bg-line">
+                    {noteList.map((n) => (
+                      <li key={n.id} className="relative pl-7">
+                        <span aria-hidden="true" className={`absolute left-0 top-1.5 size-[9px] rounded-full ${n.kind === "action" ? "bg-[#d99a1c]" : "bg-line-strong"}`} />
+                        <p className="text-[13px] text-muted">
+                          {formatNoteDate(n.created_at)} · {n.author_id ? (names.get(n.author_id) ?? "Staff") : "SKANPROOV"} · {NOTE_LABEL[n.kind] ?? n.kind}
+                        </p>
+                        <p className="mt-0.5 text-sm text-ink">{n.body}</p>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="text-sm text-muted">No notes yet.</p>
+                )}
+                {resolved ? null : <NoteForm caseId={row.id} />}
+              </div>
+            </section>
+          </div>
+
+          <div className="space-y-6">
+            {/* DEFERRED(D02): the map needs scan locations. */}
+            <NotConnected title="Map View" note="Scans by location. Waits for a place lookup for scan locations (D02)." />
+
+            <section className={card} aria-labelledby="reports">
+              <div className={cardHead}>
+                <h2 id="reports" className={heading}>
+                  Related Reports
+                </h2>
+              </div>
+              <div className="space-y-6 p-5">
+                {/* DEFERRED(D30, D33): evidence photos. There is no evidence storage yet. */}
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">Evidence submitted</h3>
+                  <p className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-dashed border-line-strong px-4 py-3 text-sm text-body">
+                    <span>Photos from retailers and consumers</span>
+                    <span className="rounded-full bg-pill px-2.5 py-1 text-xs font-medium text-muted">Not connected yet</span>
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">Consumer complaints ({reportList.length})</h3>
+                  {reportList.length === 0 ? (
+                    <p className="mt-2 text-sm text-muted">No reports linked to this case.</p>
+                  ) : (
+                    <ul className="mt-2 divide-y divide-row-line">
+                      {reportList.map((r) => (
+                        <li key={r.id} className="flex items-start justify-between gap-4 py-2.5 text-sm">
+                          <span className="min-w-0">
+                            <span className="block text-ink">{r.details ? `“${r.details}”` : (KIND_LABEL[r.kind] ?? r.kind)}</span>
+                            {r.place ? <span className="block text-[13px] text-muted">Seen at {r.place}</span> : null}
+                          </span>
+                          <span className="shrink-0 text-[13px] text-muted">{formatDayMonth(r.created_at)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">Other cases, same product or batch</h3>
+                  {related.length === 0 ? (
+                    <p className="mt-2 text-sm text-muted">No other cases on this product or batch.</p>
+                  ) : (
+                    <ul className="mt-2 divide-y divide-row-line">
+                      {related.map((c) => (
+                        <li key={c.id}>
+                          <Link href={`${site.admin.fraud}/${c.id}`} className="flex items-center justify-between gap-3 py-2.5 hover:bg-pill">
+                            <span className="min-w-0 text-sm text-ink">
+                              <span className="font-mono">{caseCode(c.caseNo)}</span> · {c.batchNumber === row.batch_number ? `Same batch ${c.batchNumber}` : "Same product"}
+                            </span>
+                            <StatusBadge status={c.status} />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
             </section>
           </div>
         </div>

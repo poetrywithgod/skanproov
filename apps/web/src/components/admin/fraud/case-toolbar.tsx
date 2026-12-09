@@ -92,7 +92,7 @@ export function CaseToolbar({ caseId, caseCode, status, classification, manufact
           Classify
         </button>
         <button type="button" className={secondary} onClick={() => setDialog("escalate")}>
-          {awaiting ? "Send follow-up" : "Escalate to manufacturer"}
+          Escalate to manufacturer
         </button>
         <button type="button" className="h-10 rounded-xl bg-danger px-4 text-sm font-medium text-white hover:opacity-90" onClick={() => setDialog("close")}>
           Close case
@@ -100,10 +100,9 @@ export function CaseToolbar({ caseId, caseCode, status, classification, manufact
       </div>
 
       {dialog === "classify" ? (
-        <Modal title="Classify case" onClose={reset}>
-          <p className="mt-1 font-mono text-xs text-muted">{caseCode}</p>
+        <Modal title="Classify case" code={caseCode} onClose={reset}>
           <form
-            className="mt-4 space-y-4"
+            className="space-y-4"
             onSubmit={(event) => {
               event.preventDefault();
               if (choice) send(() => classifyCaseAction({ caseId, classification: choice, note }));
@@ -136,10 +135,9 @@ export function CaseToolbar({ caseId, caseCode, status, classification, manufact
       ) : null}
 
       {dialog === "escalate" ? (
-        <Modal title={awaiting ? "Send follow-up" : "Escalate to manufacturer"} onClose={reset}>
-          <p className="mt-1 font-mono text-xs text-muted">{caseCode}</p>
+        <Modal title="Escalate to manufacturer" code={caseCode} onClose={reset}>
           <form
-            className="mt-4 space-y-4"
+            className="space-y-4"
             onSubmit={(event) => {
               event.preventDefault();
               send(() => escalateCaseAction({ caseId, message, includeScans: scans, includeReports: reports }));
@@ -148,7 +146,7 @@ export function CaseToolbar({ caseId, caseCode, status, classification, manufact
             {awaiting && escalatedAt ? (
               <div className="rounded-xl border border-warn/30 bg-warn-soft p-3.5 text-sm text-warn">
                 <p className="font-medium">Awaiting manufacturer response</p>
-                <p className="mt-0.5">Sent {formatDate(escalatedAt)}. No reply recorded. Sending again adds a follow-up to the same record.</p>
+                <p className="mt-0.5">Sent {formatDate(escalatedAt)}. No reply yet — sending again adds a follow-up to the same thread.</p>
               </div>
             ) : null}
             <div>
@@ -161,7 +159,7 @@ export function CaseToolbar({ caseId, caseCode, status, classification, manufact
             </label>
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium text-ink">Attach evidence</legend>
-              <Choice type="checkbox" checked={scans} onChange={() => setScans((v) => !v)} label="Scan records" help={`${scanCount} ${scanCount === 1 ? "scan" : "scans"} of this batch`} />
+              <Choice type="checkbox" checked={scans} onChange={() => setScans((v) => !v)} label="Scan records" help={`${scanCount} ${scanCount === 1 ? "scan" : "scans"}`} />
               <Choice type="checkbox" checked={false} onChange={() => {}} disabled label="Photos and evidence" help="Not connected yet" />
               <Choice type="checkbox" checked={reports} onChange={() => setReports((v) => !v)} label="Consumer complaints" help={`${reportCount} ${reportCount === 1 ? "report" : "reports"}`} />
             </fieldset>
@@ -180,10 +178,9 @@ export function CaseToolbar({ caseId, caseCode, status, classification, manufact
       ) : null}
 
       {dialog === "close" ? (
-        <Modal title="Close case" onClose={reset}>
-          <p className="mt-1 font-mono text-xs text-muted">{caseCode}</p>
+        <Modal title="Close case" code={caseCode} onClose={reset}>
           <form
-            className="mt-4 space-y-4"
+            className="space-y-4"
             onSubmit={(event) => {
               event.preventDefault();
               if (finalClass) send(() => closeCaseAction({ caseId, classification: finalClass, summary, resolution }));

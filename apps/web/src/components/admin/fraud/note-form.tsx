@@ -20,7 +20,7 @@ export function NoteForm({ caseId }: { caseId: string }) {
 
   return (
     <form
-      className="mt-4 rounded-xl border border-line bg-surface-soft p-4"
+      id="new-note" className="mt-5 scroll-mt-24 rounded-xl border border-line bg-surface-soft p-4"
       onSubmit={(event) => {
         event.preventDefault();
         setError(null);
@@ -51,6 +51,7 @@ export function NoteForm({ caseId }: { caseId: string }) {
         onChange={(event) => setBody(event.target.value)}
         rows={3}
         maxLength={2000}
+        id="new-note-text"
         aria-label="Note"
         placeholder="Add an observation, evidence or action taken"
         className="mt-3 w-full rounded-xl border border-field-border bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-field-placeholder focus-visible:outline-2 focus-visible:outline-retail"

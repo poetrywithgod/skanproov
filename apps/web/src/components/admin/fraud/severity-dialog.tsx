@@ -4,7 +4,7 @@ import { FRAUD_SEVERITIES } from "@skanproov/validation";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { updateSeverityAction } from "@/app/admin/actions";
-import { SEVERITY_LABEL, SEVERITY_WINDOW, type FraudSeverity } from "@/lib/admin/fraud-shared";
+import { SEVERITY_HELP, SEVERITY_LABEL, type FraudSeverity } from "@/lib/admin/fraud-shared";
 import { Modal } from "./modal";
 
 /** The "Update severity" pop-up: four levels with their response window, and a reason that is kept on the case. */
@@ -27,11 +27,10 @@ export function SeverityDialog({ caseId, caseCode, current, onClose }: { caseId:
   };
 
   return (
-    <Modal title="Update severity" onClose={onClose}>
-      <p className="mt-1 text-sm text-body">Case {caseCode}. Changing the severity changes how long the team has to respond.</p>
-      <form onSubmit={submit} className="mt-4 space-y-4">
+    <Modal title="Update severity" code={caseCode} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4">
         <fieldset className="space-y-2">
-          <legend className="sr-only">Severity</legend>
+          <legend className="mb-2 text-sm font-medium text-ink">Severity level</legend>
           {FRAUD_SEVERITIES.map((level) => (
             <label
               key={level}
@@ -39,21 +38,21 @@ export function SeverityDialog({ caseId, caseCode, current, onClose }: { caseId:
             >
               <input type="radio" name="severity" value={level} checked={severity === level} onChange={() => setSeverity(level)} className="size-4 accent-retail" />
               <span>
-                <span className="block text-sm font-medium text-ink">{SEVERITY_LABEL[level]}</span>
-                <span className="block text-xs text-muted">{SEVERITY_WINDOW[level]}</span>
+                <span className="block text-sm font-medium text-ink">{SEVERITY_LABEL[level]}{level === current ? " (current)" : ""}</span>
+                <span className="block text-xs text-muted">{SEVERITY_HELP[level]}</span>
               </span>
             </label>
           ))}
         </fieldset>
         <label className="block">
-          <span className="text-sm font-medium text-ink">Reason for the change</span>
+          <span className="text-sm font-medium text-ink">Reason for change</span>
           <textarea
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             rows={3}
             maxLength={500}
             required
-            placeholder="What changed since the case was opened?"
+            placeholder="What changed since the last assessment?"
             className="mt-1.5 w-full rounded-xl border border-field-border px-3.5 py-2.5 text-sm text-ink placeholder:text-field-placeholder focus-visible:outline-2 focus-visible:outline-retail"
           />
         </label>
