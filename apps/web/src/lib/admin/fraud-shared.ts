@@ -29,9 +29,9 @@ export const SEVERITY_WINDOW: Record<FraudSeverity, string> = {
 
 export const STATUS_LABEL: Record<FraudStatus, string> = {
   open: "Open",
-  under_investigation: "Under investigation",
-  awaiting_manufacturer: "Awaiting manufacturer",
-  needs_more_data: "Needs more data",
+  under_investigation: "Under Investigation",
+  awaiting_manufacturer: "Awaiting Manufacturer Response",
+  needs_more_data: "Needs More Data",
   resolved: "Resolved",
 };
 
@@ -60,7 +60,10 @@ export type FraudCaseRow = {
   openedAt: string;
   dueAt: string | null;
   overdue: boolean;
+  scanCount: number;
 };
+
+export type RelatedCase = { id: string; caseNo: number; productName: string; batchNumber: string; severity: FraudSeverity; status: FraudStatus; openedAt: string };
 
 export type StaffMember = { id: string; name: string; openCases: number };
 
@@ -72,7 +75,7 @@ export const CLASSIFICATION_HELP: Record<FraudClassification, string> = {
   false_alarm: "Scans have a valid explanation",
 };
 
-export const PAGE_SIZE = 10;
+export const PAGE_SIZE = 5;
 
 /** FC-0007 */
 export function caseCode(caseNo: number): string {

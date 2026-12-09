@@ -40,7 +40,7 @@ export function FraudFilters() {
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           onBlur={() => search.trim() !== (params.get("q") ?? "") && go({ q: search.trim() })}
-          placeholder="Search by case, product, batch or manufacturer"
+          placeholder="Search case ID, product or batch"
           aria-label="Search cases"
           className="h-11 w-full rounded-xl border border-field-border bg-white px-4 text-sm text-ink placeholder:text-field-placeholder focus-visible:outline-2 focus-visible:outline-retail"
         />

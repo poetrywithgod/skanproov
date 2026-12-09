@@ -34,11 +34,11 @@ export function CaseActions({ row, staff }: { row: FraudCaseRow; staff: StaffMem
   return (
     <div className="flex items-center justify-end gap-2">
       {resolved ? null : row.analystId ? (
-        <Link href={href} className="inline-flex h-9 items-center rounded-lg bg-retail px-4 text-sm font-medium text-white hover:bg-retail-dark">
+        <Link href={href} className="inline-flex h-9 items-center rounded-lg border border-retail px-4 text-sm font-medium text-retail hover:bg-retail-soft">
           Investigate
         </Link>
       ) : (
-        <button type="button" onClick={() => setDialog("assign")} className="h-9 rounded-lg border border-retail px-4 text-sm font-medium text-retail hover:bg-retail-soft">
+        <button type="button" onClick={() => setDialog("assign")} className="h-9 rounded-lg bg-retail px-4 text-sm font-medium text-white hover:bg-retail-dark">
           Assign
         </button>
       )}
@@ -60,7 +60,7 @@ export function CaseActions({ row, staff }: { row: FraudCaseRow; staff: StaffMem
         {menu ? (
           <div role="menu" className="absolute right-0 top-10 z-20 w-48 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-lg">
             <Link role="menuitem" href={href} className={item}>
-              Open case
+              Open Case
             </Link>
             {resolved ? null : (
               <>
@@ -73,7 +73,7 @@ export function CaseActions({ row, staff }: { row: FraudCaseRow; staff: StaffMem
                     setDialog("assign");
                   }}
                 >
-                  {row.analystId ? "Reassign analyst" : "Assign analyst"}
+                  {row.analystId ? "Reassign Analyst" : "Assign Analyst"}
                 </button>
                 <button
                   type="button"
@@ -84,7 +84,7 @@ export function CaseActions({ row, staff }: { row: FraudCaseRow; staff: StaffMem
                     setDialog("severity");
                   }}
                 >
-                  Update severity
+                  Update Severity
                 </button>
               </>
             )}

@@ -37,3 +37,52 @@ export const StaffIcon = (p: P) => (
     <path d="M16 6.2a3 3 0 0 1 0 5.6M18 14.6c1.6.6 2.6 2 2.9 4.4" />
   </Icon>
 );
+export const BuildingIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 20V6l8-3v17M12 9l8 3v8M2.5 20h19M8 8.5v.01M8 12v.01M8 15.5v.01" />
+  </Icon>
+);
+export const StoreIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 9.5 5.5 4h13L20 9.5M4 9.5c0 1.4 1.1 2.5 2.5 2.5S9 10.9 9 9.5c0 1.4 1.1 2.5 2.5 2.5h1c1.4 0 2.5-1.1 2.5-2.5 0 1.4 1.1 2.5 2.5 2.5S20 10.9 20 9.5M5.5 12v8h13v-8M10 20v-4h4v4" />
+  </Icon>
+);
+export const ScanIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8 12h8" />
+  </Icon>
+);
+export const CheckCircleIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="m8.5 12.3 2.4 2.4 4.6-5" />
+  </Icon>
+);
+export const AlertIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 4 3 19.5h18L12 4Z" />
+    <path d="M12 10v4.5M12 17.2v.01" />
+  </Icon>
+);
+export const ClockIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </Icon>
+);
+export const DownloadIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" />
+  </Icon>
+);
+export const UserPlusIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="10" cy="8.5" r="3.2" />
+    <path d="M4 19c.5-3 2.8-4.7 6-4.7M17 9v6M14 12h6" />
+  </Icon>
+);
+export const NoteIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3" />
+  </Icon>
+);

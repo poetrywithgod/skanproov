@@ -5,18 +5,22 @@ import { SeverityBadge, StatusBadge } from "@/components/admin/fraud/badges";
 import { CaseActions } from "@/components/admin/fraud/case-actions";
 import { FraudFilters } from "@/components/admin/fraud/fraud-filters";
 import { caseCode, FRAUD_TABS, getFraudCases, getFraudSummary, getStaff, PAGE_SIZE, type FraudTab } from "@/lib/admin/fraud";
-import { dueLabel, formatDate } from "@/lib/admin/format";
+import { AlertIcon, CheckCircleIcon, DownloadIcon, FraudIcon, NoteIcon } from "@/components/admin/icons";
+import { formatDate } from "@/lib/admin/format";
 import { site } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Fraud cases", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Fraud Cases", robots: { index: false, follow: false } };
 
 type Search = { tab?: string; q?: string; severity?: string; status?: string; page?: string };
 
-function Tile({ label, value, note, warn }: { label: string; value: number; note: string; warn?: boolean }) {
+function Tile({ label, value, note, warn, icon }: { label: string; value: number; note: string; warn?: boolean; icon: React.ReactNode }) {
   return (
     <div className="rounded-2xl border border-line bg-white p-5">
-      <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 text-3xl font-semibold tracking-tight text-ink">{value}</p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-muted">{label}</p>
+        <span className={`grid size-9 place-items-center rounded-lg ${warn ? "bg-danger-soft text-danger" : "bg-retail-soft text-retail-dark"}`}>{icon}</span>
+      </div>
+      <p className="mt-2 text-3xl font-semibold tracking-tight text-ink">{value}</p>
       <p className={`mt-1 text-[13px] ${warn ? "text-danger" : "text-muted"}`}>{note}</p>
     </div>
   );
@@ -46,16 +50,25 @@ export default async function FraudCasesPage({ searchParams }: { searchParams: P
     <>
       <AdminTopBar title="Fraud" />
       <main className="space-y-6 px-5 py-6 sm:px-8">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">Fraud cases</h1>
-          <p className="mt-1 text-[15px] text-body">Review suspected counterfeits, assign an analyst and set how urgent each case is.</p>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-ink">Fraud Cases</h1>
+            <p className="mt-1 text-[15px] text-body">Review suspected counterfeits, assign an analyst and set how urgent each case is.</p>
+          </div>
+          <a
+            href={`${site.admin.fraud}/export?${new URLSearchParams(Object.entries({ tab, q: query.search, severity: query.severity, status: query.status }).filter(([, v]) => v)).toString()}`}
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-white px-5 text-sm font-medium text-retail-dark hover:bg-pill"
+          >
+            <DownloadIcon className="size-[18px]" />
+            Export Cases
+          </a>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Tile label="Open cases" value={summary.open} note={`${summary.overdue} overdue`} warn={summary.overdue > 0} />
-          <Tile label="Critical" value={summary.critical} note={`${summary.criticalUnassigned} unassigned`} warn={summary.criticalUnassigned > 0} />
-          <Tile label="Resolved" value={summary.resolved} note={`${summary.resolvedThisMonth} this month`} />
-          <Tile label="Total cases" value={summary.total} note={`${summary.totalThisMonth} this month`} />
+          <Tile label="Open Cases" value={summary.open} note={`${summary.overdue} overdue`} warn={summary.overdue > 0} icon={<FraudIcon />} />
+          <Tile label="Critical" value={summary.critical} note={`${summary.criticalUnassigned} unassigned`} warn={summary.criticalUnassigned > 0} icon={<AlertIcon />} />
+          <Tile label="Resolved" value={summary.resolved} note={`${summary.resolvedThisMonth} this month`} icon={<CheckCircleIcon />} />
+          <Tile label="Total Cases" value={summary.total} note={`${summary.totalThisMonth} this month`} icon={<NoteIcon />} />
         </div>
 
         <section className="rounded-2xl border border-line bg-white">
@@ -81,15 +94,16 @@ export default async function FraudCasesPage({ searchParams }: { searchParams: P
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[860px] text-left text-sm">
+              <table className="w-full min-w-[980px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-line text-[13px] text-muted">
-                    <th className="px-5 py-3 font-medium">Case</th>
-                    <th className="px-3 py-3 font-medium">Product</th>
+                    <th className="px-5 py-3 font-medium">Case ID</th>
+                    <th className="px-3 py-3 font-medium">Product / Batch No.</th>
+                    <th className="px-3 py-3 font-medium">Manufacturer</th>
                     <th className="px-3 py-3 font-medium">Severity</th>
                     <th className="px-3 py-3 font-medium">Status</th>
                     <th className="px-3 py-3 font-medium">Analyst</th>
-                    <th className="px-3 py-3 font-medium">Opened</th>
+                    <th className="px-3 py-3 font-medium">Reported</th>
                     <th className="px-5 py-3 text-right font-medium">
                       <span className="sr-only">Actions</span>
                     </th>
@@ -98,20 +112,19 @@ export default async function FraudCasesPage({ searchParams }: { searchParams: P
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.id} className="border-b border-row-line last:border-0">
-                      <td className="px-5 py-4 font-medium text-ink">
+                      <td className={`px-5 py-4 font-medium text-ink ${row.overdue ? "border-l-4 border-l-danger" : "border-l-4 border-l-transparent"}`}>
                         <Link href={`${site.admin.fraud}/${row.id}`} className="hover:underline">
                           {caseCode(row.caseNo)}
                         </Link>
+                        {row.overdue ? <p className="mt-0.5 text-xs font-medium text-danger">Overdue</p> : null}
                       </td>
                       <td className="px-3 py-4">
                         <p className="font-medium text-ink">{row.productName}</p>
-                        <p className="text-[13px] text-muted">
-                          Batch {row.batchNumber} · {row.manufacturerName}
-                        </p>
+                        <p className="text-[13px] text-muted">Batch {row.batchNumber}</p>
                       </td>
+                      <td className="px-3 py-4 text-body">{row.manufacturerName}</td>
                       <td className="px-3 py-4">
                         <SeverityBadge severity={row.severity} />
-                        {row.status !== "resolved" ? <p className={`mt-1 text-xs ${row.overdue ? "text-danger" : "text-muted"}`}>{dueLabel(row.dueAt)}</p> : null}
                       </td>
                       <td className="px-3 py-4">
                         <StatusBadge status={row.status} />
@@ -131,7 +144,7 @@ export default async function FraudCasesPage({ searchParams }: { searchParams: P
           {total > 0 ? (
             <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3.5 text-sm text-body">
               <p>
-                Showing {from}–{to} of {total}
+                Showing {from}–{to} of {total} {total === 1 ? "case" : "cases"}
               </p>
               <div className="flex gap-2">
                 {page > 1 ? (

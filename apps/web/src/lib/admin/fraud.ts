@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { PAGE_SIZE, type FraudCaseRow, type FraudSeverity, type FraudStatus, type FraudSummary, type FraudTab, type StaffMember } from "./fraud-shared";
+import { PAGE_SIZE, type FraudCaseRow, type RelatedCase, type FraudSeverity, type FraudStatus, type FraudSummary, type FraudTab, type StaffMember } from "./fraud-shared";
 
 export * from "./fraud-shared";
 
@@ -49,6 +49,7 @@ export async function getFraudCases(query: FraudQuery): Promise<{ rows: FraudCas
     opened_at: string;
     due_at: string | null;
     overdue: boolean;
+    scan_count: number | string;
     total: number | string;
   }[];
   return {
@@ -66,6 +67,7 @@ export async function getFraudCases(query: FraudQuery): Promise<{ rows: FraudCas
       openedAt: r.opened_at,
       dueAt: r.due_at,
       overdue: r.overdue,
+      scanCount: Number(r.scan_count),
     })),
   };
 }
@@ -76,3 +78,19 @@ export const getStaff = cache(async (): Promise<StaffMember[]> => {
   if (error) console.error("Could not load the staff list", error.message);
   return ((data ?? []) as { id: string; full_name: string; open_cases: number | string }[]).map((s) => ({ id: s.id, name: s.full_name, openCases: Number(s.open_cases) }));
 });
+
+/** Other cases on the same batch, or on the same product from the same manufacturer. */
+export async function getRelatedCases(caseId: string, limit = 5): Promise<RelatedCase[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fraud_related_cases", { p_case: caseId, p_limit: limit });
+  if (error) console.error("Could not load the related cases", error.message);
+  return ((data ?? []) as { id: string; case_no: number; product_name: string; batch_number: string; severity: FraudSeverity; status: FraudStatus; opened_at: string }[]).map((r) => ({
+    id: r.id,
+    caseNo: Number(r.case_no),
+    productName: r.product_name,
+    batchNumber: r.batch_number,
+    severity: r.severity,
+    status: r.status,
+    openedAt: r.opened_at,
+  }));
+}
