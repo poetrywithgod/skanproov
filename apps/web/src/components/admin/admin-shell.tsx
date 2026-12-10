@@ -23,7 +23,7 @@ const NAV: readonly NavItem[] = [
   { label: "Overview", icon: OverviewIcon, href: site.admin.home },
   { label: "Fraud", icon: FraudIcon, href: site.admin.fraud },
   { label: "Applications", icon: ApplicationsIcon, href: site.admin.applications },
-  { label: "Payment & Invoices", icon: PaymentsIcon },
+  { label: "Payment & Invoices", icon: PaymentsIcon, href: site.admin.payments },
   { label: "Staff Permission", icon: StaffIcon },
   { label: "Notification", icon: BellIcon },
   { label: "Settings", icon: SettingsIcon },

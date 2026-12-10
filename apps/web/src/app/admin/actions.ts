@@ -1,8 +1,9 @@
 "use server";
 
-import { addNoteSchema, assignApplicationSchema, assignCaseSchema, classifyCaseSchema, closeCaseSchema, escalateCaseSchema, reviewApplicationSchema, setStatusSchema, updateSeveritySchema } from "@skanproov/validation";
+import { addNoteSchema, assignApplicationSchema, assignCaseSchema, classifyCaseSchema, closeCaseSchema, createInvoiceSchema, escalateCaseSchema, invoiceIdSchema, recordTransferSchema, reviewApplicationSchema, setStatusSchema, updateSeveritySchema } from "@skanproov/validation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { toInvoiceDetail, type InvoiceDetail, type RawDetail } from "@/lib/admin/billing";
 import { site } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,6 +25,16 @@ const FRIENDLY: Record<string, string> = {
   "already decided": "This application has already been decided.",
   "application not found": "We could not find that application.",
   "message too long": "That message is too long.",
+  "unknown invoice": "We could not find that invoice.",
+  "unknown manufacturer": "Choose a manufacturer.",
+  "unknown plan": "Choose a plan.",
+  "already paid": "This invoice is already paid.",
+  "more than the balance": "That is more than the balance still owed.",
+  "invalid amount": "Enter the amount received.",
+  "invalid date": "Choose a date that is not in the future.",
+  "invalid due date": "Choose a due date within the next 120 days.",
+  "nothing to invoice": "There is nothing to invoice.",
+  "too many codes": "That is too many codes.",
 };
 
 function friendly(message: string): string {
@@ -129,4 +140,61 @@ export async function reviewApplicationAction(input: unknown): Promise<AdminActi
   if (error) return { ok: false, message: friendly(error.message) };
   revalidatePath(site.admin.applications);
   return { ok: true };
+}
+
+// ---------------------------------------------------------------- payment & invoices
+
+function refreshBilling(id?: string) {
+  revalidatePath(site.admin.payments);
+  if (id) revalidatePath(`${site.admin.payments}/${id}`);
+}
+
+export async function createInvoiceAction(input: unknown): Promise<{ ok: true; id: string } | { ok: false; message: string }> {
+  const p = createInvoiceSchema.safeParse(input);
+  if (!p.success) return { ok: false, message: firstError(p.error) };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_create_invoice", { p_manufacturer: p.data.manufacturerId, p_plan: p.data.planId, p_extra_codes: p.data.extraCodes, p_due_on: p.data.dueOn });
+  if (error || typeof data !== "string") return { ok: false, message: friendly(error?.message ?? "") };
+  refreshBilling();
+  return { ok: true, id: data };
+}
+
+export async function recordTransferAction(input: unknown): Promise<AdminActionResult> {
+  const p = recordTransferSchema.safeParse(input);
+  if (!p.success) return { ok: false, message: firstError(p.error) };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_record_transfer", { p_id: p.data.id, p_amount: p.data.amount, p_reference: p.data.reference || null, p_received_on: p.data.receivedOn });
+  if (error) return { ok: false, message: friendly(error.message) };
+  refreshBilling(p.data.id);
+  return { ok: true };
+}
+
+export async function sendInvoiceAction(input: unknown): Promise<AdminActionResult> {
+  const p = invoiceIdSchema.safeParse(input);
+  if (!p.success) return { ok: false, message: "We could not find that invoice." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_send_invoice", { p_id: p.data.id });
+  if (error) return { ok: false, message: friendly(error.message) };
+  refreshBilling(p.data.id);
+  return { ok: true };
+}
+
+export async function sendReminderAction(input: unknown): Promise<AdminActionResult> {
+  const p = invoiceIdSchema.safeParse(input);
+  if (!p.success) return { ok: false, message: "We could not find that invoice." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_send_reminder", { p_id: p.data.id });
+  if (error) return { ok: false, message: friendly(error.message) };
+  refreshBilling(p.data.id);
+  return { ok: true };
+}
+
+/** What the Payment details pop-up shows for one invoice. */
+export async function paymentDetailsAction(input: unknown): Promise<{ ok: true; detail: InvoiceDetail } | { ok: false; message: string }> {
+  const p = invoiceIdSchema.safeParse(input);
+  if (!p.success) return { ok: false, message: "We could not find that invoice." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_invoice_detail", { p_id: p.data.id });
+  if (error || !data) return { ok: false, message: friendly(error?.message ?? "unknown invoice") };
+  return { ok: true, detail: toInvoiceDetail(data as RawDetail) };
 }

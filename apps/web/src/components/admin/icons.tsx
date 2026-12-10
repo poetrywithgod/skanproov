@@ -98,3 +98,14 @@ export const InfoIcon = (p: P) => (
     <path d="M12 11v5M12 8v.01" />
   </Icon>
 );
+export const XCircleIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="m9 9 6 6M15 9l-6 6" />
+  </Icon>
+);
+export const ExportIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13" />
+  </Icon>
+);
