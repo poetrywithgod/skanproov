@@ -38,6 +38,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const overdue = invoice.status === "overdue";
   const owed = invoice.status !== "paid";
   const graceDays = daysUntil(invoice.graceEndsOn);
+  const graceLength = Math.round((Date.parse(invoice.graceEndsOn) - Date.parse(invoice.dueOn)) / 86_400_000);
   const lastPayment = invoice.payments.find((p) => p.status === "confirmed");
 
   // The database logs what staff did. The overdue step follows from the due date, so it is added here.
@@ -135,7 +136,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                     </p>
                     {/* DEFERRED(D40): restricting code generation after the grace period needs plans in the manufacturer portal (D04). */}
                     <p className="inline-flex rounded-md bg-pill px-2.5 py-1 text-xs font-medium text-muted">Code generation restriction not connected yet</p>
-                    <p className="text-sm leading-relaxed text-body">The grace period is 14 days after the due date. Restricting code generation when it passes waits for plans in the manufacturer portal.</p>
+                    <p className="text-sm leading-relaxed text-body">The grace period is {graceLength} days after the due date (set in Settings). Restricting code generation when it passes waits for plans in the manufacturer portal.</p>
                   </>
                 ) : (
                   <p className="text-sm leading-relaxed text-body">This invoice is paid, so no grace period applies.</p>

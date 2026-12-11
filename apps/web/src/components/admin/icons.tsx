@@ -109,3 +109,33 @@ export const ExportIcon = (p: P) => (
     <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13" />
   </Icon>
 );
+export const UserIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="8.5" r="3.4" />
+    <path d="M5 19.5c.6-3.4 3.4-5.2 7-5.2s6.4 1.8 7 5.2" />
+  </Icon>
+);
+export const UserOffIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="10" cy="8.5" r="3.2" />
+    <path d="M4 19c.5-3 2.8-4.7 6-4.7M15.5 9.5l5 5M20.5 9.5l-5 5" />
+  </Icon>
+);
+export const ShieldIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 3.5 5 6v5.5c0 4.2 2.8 7.4 7 9 4.2-1.6 7-4.8 7-9V6z" />
+    <path d="M9.5 12l2 2 3.5-3.5" />
+  </Icon>
+);
+export const LaptopIcon = (p: P) => (
+  <Icon {...p}>
+    <rect x="5" y="5.5" width="14" height="9.5" rx="1.5" />
+    <path d="M3 18.5h18" />
+  </Icon>
+);
+export const PhoneIcon = (p: P) => (
+  <Icon {...p}>
+    <rect x="7.5" y="3.5" width="9" height="17" rx="2" />
+    <path d="M11 17.5h2" />
+  </Icon>
+);

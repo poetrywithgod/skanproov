@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Logo } from "@/components/logo";
+import { canOpen, type Area, type StaffRole } from "@/lib/admin/access";
 import { site } from "@/lib/site";
 import { ApplicationsIcon, BellIcon, ChevronIcon, CloseIcon, FraudIcon, MenuIcon, OverviewIcon, PaymentsIcon, SettingsIcon, StaffIcon } from "./icons";
 
@@ -13,6 +14,8 @@ type NavItem = {
   icon: ComponentType<{ className?: string }>;
   /** Missing while the screen has not been built yet; the item then shows as "Soon". */
   href?: string;
+  /** Who sees it. Items without an area are shown to everyone. */
+  area?: Area;
 };
 
 /**
@@ -20,13 +23,13 @@ type NavItem = {
  * "Soon" (see docs/DEFERRED.md, D29).
  */
 const NAV: readonly NavItem[] = [
-  { label: "Overview", icon: OverviewIcon, href: site.admin.home },
-  { label: "Fraud", icon: FraudIcon, href: site.admin.fraud },
-  { label: "Applications", icon: ApplicationsIcon, href: site.admin.applications },
-  { label: "Payment & Invoices", icon: PaymentsIcon, href: site.admin.payments },
-  { label: "Staff Permission", icon: StaffIcon },
+  { label: "Overview", icon: OverviewIcon, href: site.admin.home, area: "overview" },
+  { label: "Fraud", icon: FraudIcon, href: site.admin.fraud, area: "fraud" },
+  { label: "Applications", icon: ApplicationsIcon, href: site.admin.applications, area: "applications" },
+  { label: "Payment & Invoices", icon: PaymentsIcon, href: site.admin.payments, area: "payments" },
+  { label: "Staff Permission", icon: StaffIcon, href: site.admin.staff, area: "staff" },
   { label: "Notification", icon: BellIcon },
-  { label: "Settings", icon: SettingsIcon },
+  { label: "Settings", icon: SettingsIcon, href: site.admin.settings, area: "settings" },
 ];
 
 /**
@@ -34,7 +37,7 @@ const NAV: readonly NavItem[] = [
  * shown, on a white plate so the black "SKAN" stays readable on the green. The design's placeholder
  * "S" and "SkaanProov" text are never used.
  */
-export function AdminShell({ children }: { children: ReactNode }) {
+export function AdminShell({ role, children }: { role: StaffRole; children: ReactNode }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -103,7 +106,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </button>
 
         <nav aria-label="Main" className="mt-8 flex-1 space-y-1.5 px-4">
-          {NAV.map(({ label, icon: ItemIcon, href }) => {
+          {NAV.filter((item) => !item.area || canOpen(role, item.area)).map(({ label, icon: ItemIcon, href }) => {
             const active = href ? pathname === href || (href !== site.admin.home && pathname.startsWith(`${href}/`)) : false;
             const base = `flex h-12 items-center gap-3 whitespace-nowrap rounded-xl px-4 text-[15px] ${collapsed ? "lg:justify-center lg:px-0" : ""}`;
             const labelClass = collapsed ? "lg:sr-only" : "";

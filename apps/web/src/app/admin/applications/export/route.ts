@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { APPLICATION_TABS, applicationCode, APP_STATUS_LABEL, getApplications, KIND_LABEL, type ApplicationTab } from "@/lib/admin/applications";
+import { staffMay } from "@/lib/admin/staff";
 import { createClient } from "@/lib/supabase/server";
 
 function cell(value: string): string {
@@ -13,6 +14,7 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data: allowed } = await supabase.rpc("is_super_admin");
   if (!allowed) return new NextResponse("Not found", { status: 404 });
+  if (!(await staffMay("applications"))) return new NextResponse("Not found", { status: 404 });
 
   const sp = request.nextUrl.searchParams;
   const tab = (APPLICATION_TABS.some((t) => t.id === sp.get("tab")) ? sp.get("tab") : "open") as ApplicationTab;

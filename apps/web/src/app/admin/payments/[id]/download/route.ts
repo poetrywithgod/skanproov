@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getInvoiceDetail, invoiceCode, longDay, naira } from "@/lib/admin/billing";
+import { staffMay } from "@/lib/admin/staff";
 import { createClient } from "@/lib/supabase/server";
 
 function esc(value: string): string {
@@ -12,6 +13,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const supabase = await createClient();
   const { data: allowed } = await supabase.rpc("is_super_admin");
   if (!allowed || !/^[0-9a-f-]{36}$/i.test(id)) return new NextResponse("Not found", { status: 404 });
+  if (!(await staffMay("payments"))) return new NextResponse("Not found", { status: 404 });
   const invoice = await getInvoiceDetail(id);
   if (!invoice) return new NextResponse("Not found", { status: 404 });
 

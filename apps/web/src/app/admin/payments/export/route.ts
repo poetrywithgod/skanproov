@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getInvoices, INVOICE_STATUS_LABEL, invoiceCode } from "@/lib/admin/billing";
+import { staffMay } from "@/lib/admin/staff";
 import { createClient } from "@/lib/supabase/server";
 
 function cell(value: string): string {
@@ -13,6 +14,7 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data: allowed } = await supabase.rpc("is_super_admin");
   if (!allowed) return new NextResponse("Not found", { status: 404 });
+  if (!(await staffMay("payments"))) return new NextResponse("Not found", { status: 404 });
 
   const sp = request.nextUrl.searchParams;
   const query = { status: sp.get("status") ?? "", plan: (sp.get("plan") ?? "").slice(0, 40), period: sp.get("period") ?? "" };

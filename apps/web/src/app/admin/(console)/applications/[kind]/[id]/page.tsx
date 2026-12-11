@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { AdminTopBar } from "@/components/admin/admin-top-bar";
 import { AppStatusBadge, KindBadge } from "@/components/admin/applications/badges";
 import { ReviewerSelect } from "@/components/admin/applications/reviewer-select";
+import { DocumentPreview } from "@/components/admin/applications/document-preview";
 import { ApplicationToolbar } from "@/components/admin/applications/toolbar";
-import { DownloadIcon, EyeIcon } from "@/components/admin/icons";
+import { DownloadIcon } from "@/components/admin/icons";
 import { formatDate, formatDayMonth, formatNoteDate } from "@/lib/admin/format";
 import { getStaff } from "@/lib/admin/fraud";
 import { applicationCode, DOCUMENT_LABEL, daysWaiting, EVENT_LABEL, getApplicationDetail, TARGET_DAYS } from "@/lib/admin/applications";
@@ -130,10 +131,12 @@ export default async function ApplicationPage({ params }: { params: Promise<{ ki
                         </div>
                         {/* DEFERRED(D35): the design's "Expires soon" tag needs expiry dates, which are not collected. */}
                         <div className="flex gap-2">
-                          <a href={`${site.admin.applications}/document?${q}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3.5 text-sm font-medium text-retail-dark hover:bg-pill">
-                            <EyeIcon className="size-4" />
-                            Preview
-                          </a>
+                          <DocumentPreview
+                            title={DOCUMENT_LABEL[doc.kind] ?? doc.kind}
+                            note={`${doc.kind === "registration_certificate" || doc.kind === "regulatory_certificate" ? "Registration document" : "Supporting document"} · ${formatDayMonth(doc.uploadedAt)}`}
+                            fileName={doc.fileName}
+                            path={doc.path}
+                          />
                           <a href={`${site.admin.applications}/document?${q}&download=1`} aria-label={`Download ${DOCUMENT_LABEL[doc.kind] ?? doc.kind}`} className="grid size-9 place-items-center rounded-lg border border-line text-retail-dark hover:bg-pill">
                             <DownloadIcon className="size-4" />
                           </a>

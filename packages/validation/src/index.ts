@@ -16,3 +16,4 @@ export * from "./recall";
 export * from "./fraud";
 export * from "./applications";
 export * from "./billing";
+export * from "./staff";

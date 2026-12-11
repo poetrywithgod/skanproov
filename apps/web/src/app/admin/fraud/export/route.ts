@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { caseCode, FRAUD_TABS, getFraudCases, SEVERITY_LABEL, STATUS_LABEL, type FraudTab } from "@/lib/admin/fraud";
+import { staffMay } from "@/lib/admin/staff";
 import { createClient } from "@/lib/supabase/server";
 
 function cell(value: string): string {
@@ -13,6 +14,7 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data: allowed } = await supabase.rpc("is_super_admin");
   if (!allowed) return new NextResponse("Not found", { status: 404 });
+  if (!(await staffMay("fraud"))) return new NextResponse("Not found", { status: 404 });
 
   const sp = request.nextUrl.searchParams;
   const tab = (FRAUD_TABS.some((t) => t.id === sp.get("tab")) ? sp.get("tab") : "open") as FraudTab;
