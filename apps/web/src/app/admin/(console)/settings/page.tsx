@@ -139,8 +139,7 @@ export default async function SettingsPage() {
                 <span className="text-sm text-muted">Your own account</span>
               </div>
               <NotificationToggles initial={prefs} />
-              {/* DEFERRED(D29): Notifications is not built, so these choices are saved but nothing is sent yet. */}
-              <div className="border-t border-row-line px-5 py-3 text-[13px] text-muted">Your choices are saved now and used once Notifications is built.</div>
+                            <div className="border-t border-row-line px-5 py-3 text-[13px] text-muted">These choices decide what appears in your Notification tab and on the bell. Nothing is e-mailed yet.</div>
             </section>
           </div>
         </div>

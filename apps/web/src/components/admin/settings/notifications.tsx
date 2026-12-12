@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { setNotificationPrefAction } from "@/app/admin/actions";
 import { NOTIFICATION_TOPICS, type NotificationTopic } from "@/lib/admin/staff-shared";
 
-/** Your own notification choices. They are saved now and used once Notifications is built (D29). */
+/** Your own notification choices. They decide what reaches your Notification tab and the bell. */
 export function NotificationToggles({ initial }: { initial: Partial<Record<NotificationTopic, boolean>> }) {
   const [prefs, setPrefs] = useState(initial);
   const [error, setError] = useState<string | null>(null);

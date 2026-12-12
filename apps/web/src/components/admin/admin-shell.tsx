@@ -19,8 +19,7 @@ type NavItem = {
 };
 
 /**
- * The sidebar, in the order of the design. An item without a link is not built yet and shows as
- * "Soon" (see docs/DEFERRED.md, D29).
+ * The sidebar, in the order of the design. An item without a link is not built yet and shows as "Soon".
  */
 const NAV: readonly NavItem[] = [
   { label: "Overview", icon: OverviewIcon, href: site.admin.home, area: "overview" },
@@ -28,7 +27,7 @@ const NAV: readonly NavItem[] = [
   { label: "Applications", icon: ApplicationsIcon, href: site.admin.applications, area: "applications" },
   { label: "Payment & Invoices", icon: PaymentsIcon, href: site.admin.payments, area: "payments" },
   { label: "Staff Permission", icon: StaffIcon, href: site.admin.staff, area: "staff" },
-  { label: "Notification", icon: BellIcon },
+  { label: "Notification", icon: BellIcon, href: site.admin.notifications },
   { label: "Settings", icon: SettingsIcon, href: site.admin.settings, area: "settings" },
 ];
 
