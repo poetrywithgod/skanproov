@@ -45,6 +45,7 @@ export const site = {
     applications: "/admin/applications",
     payments: "/admin/payments",
     staff: "/admin/staff",
+    audit: "/admin/audit-logs",
     notifications: "/admin/notifications",
     settings: "/admin/settings",
   },

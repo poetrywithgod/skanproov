@@ -2,7 +2,7 @@ import { STAFF_ROLE_IDS } from "@skanproov/validation";
 
 /** Which console screens each staff role can open. The web app checks this; the database also blocks suspended staff everywhere and limits Staff and Settings to Super Admins. */
 export type StaffRole = (typeof STAFF_ROLE_IDS)[number];
-export type Area = "overview" | "fraud" | "applications" | "payments" | "staff" | "settings";
+export type Area = "overview" | "fraud" | "applications" | "payments" | "staff" | "audit" | "settings";
 
 export const ROLE_LABEL: Record<StaffRole, string> = {
   super_admin: "Super Admin",
@@ -18,11 +18,12 @@ export const AREA_LABEL: Record<Area, string> = {
   applications: "Applications",
   payments: "Payment & Invoices",
   staff: "Staff & Permissions",
+  audit: "Audit Logs",
   settings: "Settings",
 };
 
 export const ROLE_AREAS: Record<StaffRole, readonly Area[]> = {
-  super_admin: ["overview", "fraud", "applications", "payments", "staff", "settings"],
+  super_admin: ["overview", "fraud", "applications", "payments", "staff", "audit", "settings"],
   fraud_analyst: ["overview", "fraud"],
   onboarding_officer: ["overview", "applications"],
   finance_officer: ["overview", "payments"],

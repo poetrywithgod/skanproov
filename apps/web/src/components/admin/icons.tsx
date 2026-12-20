@@ -139,3 +139,9 @@ export const PhoneIcon = (p: P) => (
     <path d="M11 17.5h2" />
   </Icon>
 );
+export const AuditIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M7 3.5h8l3.5 3.5v12.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1Z" />
+    <path d="M14.5 3.5V7H18M9 11.5h6M9 15h6" />
+  </Icon>
+);
