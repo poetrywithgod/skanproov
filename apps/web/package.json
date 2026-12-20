@@ -13,7 +13,7 @@
     "@skanproov/validation": "workspace:*",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.118.0",
-    "next": "^16.4.2",
+    "next": "~16.4.6",
     "pdfkit": "^0.20.2",
     "qr-scanner": "^1.4.2",
     "qrcode": "^1.5.4",
