@@ -5,7 +5,9 @@
 export const site = {
   name: "SKANPROOV",
   tagline: "Product authentication for Nigerians",
-  url: "https://skanproov.com", // TODO confirm production domain
+  // The public address of the app. Printed QR codes open this address, so on a deployment that is not on
+  // skanproov.com (a Vercel preview, for example) set NEXT_PUBLIC_SITE_URL, or the labels point to the wrong site.
+  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://skanproov.com").replace(/\/+$/, ""), // TODO confirm production domain
   links: {
     scan: "/scan",
     verify: "/verify", // result screen: /verify/<code>
