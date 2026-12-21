@@ -24,13 +24,7 @@ export function todayInLagos(now = new Date()): string {
 export const batchSchema = z
   .object({
     productId: z.uuid({ error: "Choose a product" }),
-    batchNumber: z
-      .string()
-      .trim()
-      .min(1, "Enter the batch number")
-      .max(80, "Batch number is too long")
-      .regex(/^[A-Za-z0-9][A-Za-z0-9._/-]*$/, "Use letters, numbers, dashes, dots or slashes only")
-      .transform((value) => value.toUpperCase()),
+    // There is no batchNumber here on purpose: the database assigns it (declare_batch), so it cannot be typed.
     manufacturedOn: isoDate("Enter the production date"),
     expiresOn: z
       .string()

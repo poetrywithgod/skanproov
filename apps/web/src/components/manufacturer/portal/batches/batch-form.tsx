@@ -53,7 +53,6 @@ export function BatchForm({ manufacturerId, products, productId }: { manufacture
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const [selected, setSelected] = useState(productId ?? "");
-  const [batchNumber, setBatchNumber] = useState("");
   const [units, setUnits] = useState("");
   const [made, setMade] = useState("");
   const [expires, setExpires] = useState("");
@@ -124,7 +123,6 @@ export function BatchForm({ manufacturerId, products, productId }: { manufacture
     try {
       const result = await declareBatchAction({
         productId: selected,
-        batchNumber,
         manufacturedOn: made,
         expiresOn: expires,
         units: units.replace(/,/g, ""),
@@ -193,8 +191,9 @@ export function BatchForm({ manufacturerId, products, productId }: { manufacture
         <Card step="02" title="Batch details" note="Enter the production information printed on your packaging.">
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <TextInput label="Batch number *" name="batchNumber" value={batchNumber} onChange={(e) => setBatchNumber(e.target.value)} placeholder="PCM-261021-01" autoComplete="off" error={errors.batchNumber} />
-              <p className="mt-2 text-[13px] text-muted">Use a unique batch or lot number.</p>
+              <p className="text-sm font-medium text-ink">Batch number</p>
+              <p className="mt-2 flex h-12 items-center rounded-xl border border-dashed border-line bg-surface-soft px-4 text-[15px] text-muted">Assigned when you declare the batch</p>
+              <p className="mt-2 text-[13px] text-muted">For example GTF-2612-0007. Each batch gets its own number, so none can repeat.</p>
             </div>
             <div>
               <TextInput label="Batch quantity *" name="units" value={units} onChange={(e) => setUnits(e.target.value.replace(/[^\d,]/g, ""))} inputMode="numeric" placeholder="5,000" autoComplete="off" error={errors.units} />
@@ -302,7 +301,7 @@ export function BatchForm({ manufacturerId, products, productId }: { manufacture
           <p className="mt-1 text-lg font-semibold text-ink">{product ? [product.name, product.variant].filter(Boolean).join(" · ") : "—"}</p>
           <p className="text-xs text-muted">{product?.sku ?? ""}</p>
           <dl className="mt-5 space-y-3.5 border-t border-row-line pt-5">
-            <SummaryRow label="Batch number" value={batchNumber.trim().toUpperCase() || "—"} />
+            <SummaryRow label="Batch number" value="Assigned on declare" />
             <SummaryRow label="Quantity" value={Number.isFinite(quantity) && quantity > 0 ? `${quantity.toLocaleString("en-US")} packs` : "—"} />
             <SummaryRow label="Manufactured" value={made ? formatDate(made) : "—"} />
             <SummaryRow label="Expires" value={expires ? formatDate(expires) : "—"} />

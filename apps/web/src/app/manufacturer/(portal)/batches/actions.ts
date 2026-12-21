@@ -7,7 +7,7 @@ import { can, getManufacturerContext } from "@/lib/manufacturer/portal";
 import { NO_ACCESS_MESSAGE } from "@/lib/manufacturer/team-shared";
 import { createClient } from "@/lib/supabase/server";
 
-type FieldName = "productId" | "batchNumber" | "manufacturedOn" | "expiresOn" | "units" | "facility" | "notes";
+type FieldName = "productId" | "manufacturedOn" | "expiresOn" | "units" | "facility" | "notes";
 export type DeclareBatchResult =
   | { ok: true; id: string }
   | { ok: false; message?: string; fields?: Partial<Record<FieldName, string>> };
@@ -29,9 +29,6 @@ export async function declareBatchAction(input: unknown): Promise<DeclareBatchRe
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("declare_batch", { p: parsed.data });
   if (error) {
-    if (/batch number taken/i.test(error.message)) {
-      return { ok: false, fields: { batchNumber: "This product already has a batch with this number." } };
-    }
     if (/no such product|product is a draft/i.test(error.message)) {
       return { ok: false, fields: { productId: "Choose a registered product." } };
     }
