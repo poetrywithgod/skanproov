@@ -11,6 +11,7 @@ import {
 } from "@skanproov/validation";
 import { saveProductAction } from "@/app/manufacturer/(portal)/products/actions";
 import { SelectInput, TextInput } from "@/components/manufacturer/form-bits";
+import { LogoUpload } from "@/components/manufacturer/portal/logo-upload";
 import { productImageUrl, type ProductDetail } from "@/lib/manufacturer/product-shared";
 import { createClient } from "@/lib/supabase/browser";
 import { site } from "@/lib/site";
@@ -19,7 +20,16 @@ import { ProductThumb } from "./bits";
 const EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 /** Add a product, edit one, or finish a draft. */
-export function ProductForm({ manufacturerId, product }: { manufacturerId: string; product?: ProductDetail }) {
+export function ProductForm({
+  manufacturerId,
+  product,
+  branding,
+}: {
+  manufacturerId: string;
+  product?: ProductDetail;
+  branding?: { logoPath: string | null; website: string | null };
+}) {
+  const [logoPath, setLogoPath] = useState<string | null>(branding?.logoPath ?? null);
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const [imagePath, setImagePath] = useState<string | null>(product?.imagePath ?? null);
@@ -88,6 +98,8 @@ export function ProductForm({ manufacturerId, product }: { manufacturerId: strin
           brand: data.get("brand"),
           nafdacNumber: data.get("nafdacNumber"),
           imagePath: imagePath ?? "",
+          logoPath: logoPath ?? "",
+          website: data.get("website") ?? "",
           draft,
         },
         product?.id,
@@ -157,6 +169,16 @@ export function ProductForm({ manufacturerId, product }: { manufacturerId: strin
         </div>
       </div>
 
+      <div className="mt-8">
+        <LogoUpload
+          manufacturerId={manufacturerId}
+          label="Product logo"
+          hint="Printed in the middle of this product's QR codes. Without it, your company logo is used."
+          path={logoPath}
+          onChange={setLogoPath}
+        />
+      </div>
+
       <div className="mt-8 space-y-5">
         <TextInput label="Product Name" name="name" defaultValue={product?.name} placeholder="PureLife Vitamin C" error={errors.name} />
         <div className="grid gap-5 sm:grid-cols-2">
@@ -191,6 +213,13 @@ export function ProductForm({ manufacturerId, product }: { manufacturerId: strin
             error={errors.nafdacNumber}
           />
         </div>
+        <TextInput
+          label="Product Website (optional)"
+          name="website"
+          defaultValue={branding?.website ?? ""}
+          placeholder="https://purelife.com/vitamin-c"
+          error={errors.website}
+        />
       </div>
 
       <p className="mt-6 rounded-lg bg-retail-soft px-4 py-3 text-[13px] leading-relaxed text-body">

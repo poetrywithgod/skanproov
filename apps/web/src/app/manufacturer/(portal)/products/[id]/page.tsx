@@ -5,6 +5,7 @@ import { BatchTable, batchState } from "@/components/manufacturer/portal/product
 import { AddProductButton, Breadcrumb, InfoNote, PageHeading, ProductThumb, StatCard, StatusPill, formatDate, formatNumber } from "@/components/manufacturer/portal/products/bits";
 import { DeclareBatchButton } from "@/components/manufacturer/portal/batches/bits";
 import { PortalTopBar } from "@/components/manufacturer/portal/portal-top-bar";
+import { getProductBranding } from "@/lib/manufacturer/branding";
 import { can, getManufacturerContext } from "@/lib/manufacturer/portal";
 import { getProduct, getProductBatches, productCode } from "@/lib/manufacturer/products";
 import { site } from "@/lib/site";
@@ -26,7 +27,7 @@ export default async function ProductDetailsPage({ params }: { params: Promise<{
   if (!product) notFound();
   const canEdit = can(manufacturer, "manage_products");
   const canDeclare = can(manufacturer, "declare_batches");
-  const batches = await getProductBatches(product.id);
+  const [batches, branding] = await Promise.all([getProductBatches(product.id), getProductBranding(product.id)]);
 
   const active = batches.filter((b) => batchState(b) === "active").length;
   const unitsDeclared = batches.reduce((sum, b) => sum + (b.units ?? 0), 0);
@@ -73,6 +74,7 @@ export default async function ProductDetailsPage({ params }: { params: Promise<{
                 <Fact label="Registered on" value={product.registeredAt ? formatDate(product.registeredAt) : null} />
                 <Fact label="Registered by" value={product.registeredByName} />
                 {product.nafdacNumber ? <Fact label="NAFDAC number" value={product.nafdacNumber} /> : null}
+                {branding.website ? <Fact label="Product website" value={branding.website} /> : null}
               </dl>
             </div>
           </div>

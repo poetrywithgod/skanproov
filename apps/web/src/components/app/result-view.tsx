@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CheckIcon, ScanIcon } from "@/components/icons";
 import type { Ad } from "@/lib/ads";
-import type { ProductDetails, VerifyResult } from "@/lib/verify";
+import type { CodeLinks, ProductDetails, VerifyResult } from "@/lib/verify";
 import { site } from "@/lib/site";
 import { AlertTriangleIcon, ChevronRightIcon } from "./app-icons";
 import { CopyButton } from "./copy-button";
@@ -86,6 +86,34 @@ function ProductDetailsCard({ product, now }: { product: ProductDetails; now: Da
   );
 }
 
+function Websites({ links, product }: { links: CodeLinks; product: ProductDetails }) {
+  const items = [
+    links.product ? { url: links.product, label: `About ${product.name}` } : null,
+    links.company ? { url: links.company, label: `Visit ${product.manufacturer}` } : null,
+  ].filter((item) => item !== null);
+  if (items.length === 0) return null;
+  return (
+    <section className="rounded-2xl bg-white p-5 shadow-[0_1px_4px_rgba(15,31,23,0.06)]" aria-label="Websites">
+      <p className="text-[15px] font-semibold text-ink">Would you like to know more?</p>
+      <ul className="mt-3 space-y-2">
+        {items.map((item) => (
+          <li key={item.label}>
+            <a
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="block rounded-xl border border-brand/30 px-4 py-3 transition hover:bg-brand-soft"
+            >
+              <span className="block text-sm font-semibold text-brand">{item.label}</span>
+              <span className="block truncate text-xs text-muted">{new URL(item.url).hostname}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function ResultView({
   code,
   result,
@@ -93,6 +121,7 @@ export function ResultView({
   signedIn = false,
   geotag = false,
   device = null,
+  links = null,
   now = new Date(),
 }: {
   code: string;
@@ -101,6 +130,7 @@ export function ResultView({
   signedIn?: boolean;
   geotag?: boolean;
   device?: string | null;
+  links?: CodeLinks | null;
   now?: Date;
 }) {
   const reportHref = `${site.links.report}?code=${encodeURIComponent(code)}`;
@@ -135,6 +165,7 @@ export function ResultView({
             </section>
 
             <ProductDetailsCard product={result.product} now={now} />
+            {links ? <Websites links={links} product={result.product} /> : null}
           </>
         ) : result.status === "duplicate" || result.status === "recalled" || result.status === "expired" ? (
           <>

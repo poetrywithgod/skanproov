@@ -1,6 +1,7 @@
 import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
 import { site } from "@/lib/site";
+import { SKANPROOV_MARK } from "./skanproov-mark";
 
 /**
  * Builds the two files a manufacturer downloads after generating codes: a CSV (for the printer or
@@ -21,6 +22,8 @@ export interface LabelInfo {
   batchNumber: string;
   runNo: number;
   format: CodeFormat;
+  /** The product's logo, or else the company's, as PNG bytes. Null prints the SKANPROOV mark alone. */
+  logo?: Buffer | null;
 }
 
 /** What a printed QR code opens. The scanner only reads the last part, the code itself. */
@@ -63,18 +66,38 @@ const LABEL = { width: 66 * MM, height: 31 * MM };
 const MARGIN = { x: (PAGE.width - COLS * LABEL.width) / 2, y: (PAGE.height - ROWS * LABEL.height) / 2 };
 const GREEN = "#0e6b4f";
 
-/** One QR code drawn as vector squares, so it stays sharp at any print size. */
-function drawQr(doc: PDFKit.PDFDocument, text: string, x: number, y: number, size: number): void {
-  const qr = QRCode.create(text, { errorCorrectionLevel: "M" });
+type PdfImage = Parameters<PDFKit.PDFDocument["image"]>[0];
+
+interface Marks {
+  logo: PdfImage | null;
+  skanproov: PdfImage;
+}
+
+/**
+ * One QR code drawn as vector squares, so it stays sharp at any print size, with a white window in
+ * the middle for the logo and the small SKANPROOV mark beside it (or the mark alone). The highest
+ * error correction level rebuilds what the window covers, which is under a tenth of the code.
+ */
+function drawQr(doc: PDFKit.PDFDocument, text: string, x: number, y: number, size: number, marks: Marks): void {
+  const qr = QRCode.create(text, { errorCorrectionLevel: "H" });
   const n = qr.modules.size;
   const quiet = 2; // modules of white around the code
   const cell = size / (n + quiet * 2);
   const data = qr.modules.data;
+
+  // The window in modules. A code is an odd number of modules wide, so an odd window sits centred.
+  const odd = (value: number) => Math.round((value - 1) / 2) * 2 + 1;
+  const wide = odd(n * (marks.logo ? 0.38 : 0.27));
+  const tall = odd(n * (marks.logo ? 0.23 : 0.27));
+  const left = (n - wide) / 2;
+  const top = (n - tall) / 2;
+  const covered = (row: number, col: number) => row >= top && row < top + tall && col >= left && col < left + wide;
+
   // Join runs of dark squares in a row, so a code is a couple of hundred shapes, not a thousand.
   for (let row = 0; row < n; row += 1) {
     let start = -1;
     for (let col = 0; col <= n; col += 1) {
-      const dark = col < n && data[row * n + col] === 1;
+      const dark = col < n && data[row * n + col] === 1 && !covered(row, col);
       if (dark && start < 0) start = col;
       if (!dark && start >= 0) {
         doc.rect(x + (start + quiet) * cell, y + (row + quiet) * cell, (col - start) * cell + 0.15, cell + 0.15);
@@ -83,6 +106,21 @@ function drawQr(doc: PDFKit.PDFDocument, text: string, x: number, y: number, siz
     }
   }
   doc.fill("#000000");
+
+  const bx = x + (left + quiet) * cell + cell * 0.4;
+  const by = y + (top + quiet) * cell + cell * 0.4;
+  const bw = wide * cell - cell * 0.8;
+  const bh = tall * cell - cell * 0.8;
+  const place = (image: PdfImage, ix: number, iy: number, w: number, h: number) =>
+    doc.image(image, ix, iy, { fit: [w, h], align: "center", valign: "center" });
+
+  if (!marks.logo) {
+    place(marks.skanproov, bx, by, bw, bh);
+    return;
+  }
+  const small = bw * 0.3;
+  place(marks.logo, bx, by, bw - small - cell * 0.5, bh);
+  place(marks.skanproov, bx + bw - small, by, small, bh);
 }
 
 /** A4 sheets of labels, 3 across and 8 down, each with the QR code (if used), the backup PIN and the batch. */
@@ -93,6 +131,17 @@ export function buildLabelPdf(codes: GeneratedCode[], info: LabelInfo): Promise<
     doc.on("data", (chunk: Buffer) => chunks.push(chunk));
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
+
+    // Opened once, so each picture is stored in the file a single time however many labels there are.
+    const open = (source: Buffer) => (doc as unknown as { openImage(src: Buffer): PdfImage }).openImage(source);
+    const marks: Marks = { logo: null, skanproov: open(SKANPROOV_MARK) };
+    if (info.logo) {
+      try {
+        marks.logo = open(info.logo);
+      } catch {
+        // An unreadable logo must not stop a code run; the labels carry the SKANPROOV mark alone.
+      }
+    }
 
     const perPage = COLS * ROWS;
     const product = [info.productName, info.variant].filter(Boolean).join(" · ");
@@ -110,7 +159,7 @@ export function buildLabelPdf(codes: GeneratedCode[], info: LabelInfo): Promise<
       let textX = x + pad;
       let textWidth = LABEL.width - pad * 2;
       if (info.format === "qr_pin") {
-        drawQr(doc, codeUrl(code.token), x + pad - 1.5 * MM, y + (LABEL.height - qrSize) / 2, qrSize);
+        drawQr(doc, codeUrl(code.token), x + pad - 1.5 * MM, y + (LABEL.height - qrSize) / 2, qrSize, marks);
         textX = x + pad + qrSize - 1 * MM;
         textWidth = LABEL.width - (textX - x) - pad;
       }

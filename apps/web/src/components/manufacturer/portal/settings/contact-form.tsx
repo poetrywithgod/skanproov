@@ -108,7 +108,7 @@ export function ContactForm({ initial, primaryEmail, canEdit }: { initial: Value
         <Field id="qualityEmail" label="Quality & complaints email" hint="Shown to consumers on verification pages once those show company contacts." error={errors.qualityEmail}>
           <input {...props("qualityEmail")} type="email" maxLength={254} />
         </Field>
-        <Field id="website" label="Company website" hint="For example https://example.com" error={errors.website}>
+        <Field id="website" label="Company website" hint="Offered to shoppers who scan a genuine product. For example https://example.com" error={errors.website}>
           <input {...props("website")} inputMode="url" maxLength={200} autoComplete="url" />
         </Field>
       </div>

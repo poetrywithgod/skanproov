@@ -83,3 +83,24 @@ export async function verifyCode(
     return { status: "unavailable" };
   }
 }
+
+export interface CodeLinks {
+  product: string | null;
+  company: string | null;
+}
+
+/** The product and company websites for a code. Only web addresses are passed on. */
+export async function getCodeLinks(raw: string): Promise<CodeLinks> {
+  const none = { product: null, company: null };
+  const code = extractCode(raw);
+  if (!code) return none;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("code_links", { p_code: code });
+  if (error) {
+    console.error("Could not load the websites", error.message);
+    return none;
+  }
+  const row = ((data ?? []) as { product_website: string | null; company_website: string | null }[])[0];
+  const web = (value: string | null | undefined) => (value && /^https?:\/\//i.test(value) ? value : null);
+  return { product: web(row?.product_website), company: web(row?.company_website) };
+}

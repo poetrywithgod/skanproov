@@ -4,7 +4,7 @@ import { ResultView } from "@/components/app/result-view";
 import { getAds } from "@/lib/ads";
 import { DEVICE_COOKIE } from "@/lib/device";
 import { getCurrentUser } from "@/lib/supabase/user";
-import { verifyCode } from "@/lib/verify";
+import { getCodeLinks, verifyCode } from "@/lib/verify";
 
 /** Chat apps and crawlers open links to draw a preview. That is not a scan. */
 const PREVIEW_AGENTS = /bot|crawler|spider|preview|facebookexternalhit|whatsapp|telegram|slack|discord|twitter|linkedin|skype/i;
@@ -23,8 +23,9 @@ export default async function VerifyPage({ params }: { params: Promise<{ code: s
     getAds("result_top"),
     getCurrentUser().catch(() => null),
   ]);
+  const links = result.status === "genuine" ? await getCodeLinks(code) : null;
   // Everyone is asked for their location, except a signed-in person who turned it off.
   return (
-    <ResultView code={code} result={result} ads={ads} signedIn={Boolean(user)} geotag={record && (user?.geotagScans ?? true)} device={device} />
+    <ResultView code={code} result={result} ads={ads} signedIn={Boolean(user)} links={links} geotag={record && (user?.geotagScans ?? true)} device={device} />
   );
 }

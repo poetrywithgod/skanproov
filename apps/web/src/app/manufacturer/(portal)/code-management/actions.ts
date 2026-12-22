@@ -1,9 +1,10 @@
 "use server";
 
-import { CODE_FILES_BUCKET, generateCodesSchema, runCode } from "@skanproov/validation";
+import { CODE_FILES_BUCKET, generateCodesSchema, PRODUCT_IMAGE_BUCKET, runCode } from "@skanproov/validation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { buildCsv, buildLabelPdf, type GeneratedCode } from "@/lib/manufacturer/code-files";
+import { getCompanyLogo, getProductBranding } from "@/lib/manufacturer/branding";
 import { getBatch } from "@/lib/manufacturer/batches";
 import { getManufacturerContext } from "@/lib/manufacturer/portal";
 import { createClient } from "@/lib/supabase/server";
@@ -57,7 +58,16 @@ export async function generateCodesAction(input: unknown): Promise<GenerateCodes
   try {
     if (result.codes.length !== quantity) throw new Error(`expected ${quantity} codes, got ${result.codes.length}`);
     const codes: GeneratedCode[] = result.codes.map((c) => ({ token: c.t, pin: c.p }));
-    const info = { productName: batch.productName, variant: batch.variant, batchNumber: batch.batchNumber, runNo: Number(result.run_no), format };
+    // The middle of each QR code: the product's logo, or else the company's.
+    const logoPath = format === "qr_pin" ? ((await getProductBranding(batch.productId)).logoPath ?? (await getCompanyLogo())) : null;
+    let logo: Buffer | null = null;
+    if (logoPath) {
+      const file = await supabase.storage.from(PRODUCT_IMAGE_BUCKET).download(logoPath);
+      // Stop rather than print thousands of labels without the logo the company chose.
+      if (file.error) throw file.error;
+      logo = Buffer.from(await file.data.arrayBuffer());
+    }
+    const info = { productName: batch.productName, variant: batch.variant, batchNumber: batch.batchNumber, runNo: Number(result.run_no), format, logo };
     const csv = Buffer.from(buildCsv(codes, info), "utf8");
     const pdf = await buildLabelPdf(codes, info);
 

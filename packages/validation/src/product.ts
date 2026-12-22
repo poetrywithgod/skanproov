@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { websiteSchema } from "./settings";
 
 /** What a product is, for the Category filter and field. Not the same list as a company's category. */
 export const PRODUCT_CATEGORIES = [
@@ -51,6 +52,8 @@ const details = {
   brand: optionalText(80, "That is too long"),
   nafdacNumber: optionalText(40, "That number is too long"),
   imagePath: z.string().trim().max(300).optional(),
+  logoPath: z.string().trim().max(300).optional(),
+  website: websiteSchema.optional(),
 };
 
 /** A finished product: it gets registered and can have batches. */

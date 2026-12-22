@@ -6,7 +6,7 @@ import { z } from "zod";
 import { getManufacturerContext } from "@/lib/manufacturer/portal";
 import { createClient } from "@/lib/supabase/server";
 
-type FieldName = "name" | "sku" | "category" | "variant" | "packSize" | "description" | "brand" | "nafdacNumber";
+type FieldName = "name" | "sku" | "category" | "variant" | "packSize" | "description" | "brand" | "nafdacNumber" | "website";
 export type SaveProductResult =
   | { ok: true; id: string }
   | { ok: false; message?: string; fields?: Partial<Record<FieldName, string>> };

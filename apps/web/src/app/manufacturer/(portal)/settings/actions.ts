@@ -1,6 +1,6 @@
 "use server";
 
-import { contactDetailsSchema } from "@skanproov/validation";
+import { contactDetailsSchema, PRODUCT_IMAGE_BUCKET } from "@skanproov/validation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { can, getManufacturerContext } from "@/lib/manufacturer/portal";
@@ -47,6 +47,21 @@ export async function saveContactDetailsAction(input: unknown): Promise<ContactR
     console.error("update_company_contact failed", error.message);
     return { ok: false, message: "We couldn't save your changes. Please try again." };
   }
+  revalidatePath(`${site.manufacturer.settings}/contact`);
+  return { ok: true };
+}
+
+/** Saves (or clears) the company logo and deletes the one it replaces. Administrators only. */
+export async function saveCompanyLogoAction(path: string | null): Promise<{ ok: boolean }> {
+  const manufacturer = await getManufacturerContext();
+  if (!manufacturer || manufacturer.status !== "active" || !can(manufacturer, "manage_settings")) return { ok: false };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("set_company_logo", { p_path: typeof path === "string" ? path : "" });
+  if (error) {
+    console.error("set_company_logo failed", error.message);
+    return { ok: false };
+  }
+  if (data) await supabase.storage.from(PRODUCT_IMAGE_BUCKET).remove([data as string]);
   revalidatePath(`${site.manufacturer.settings}/contact`);
   return { ok: true };
 }
