@@ -4,12 +4,14 @@ import { notFound } from "next/navigation";
 import { BatchesBreadcrumb } from "@/components/manufacturer/portal/batches/bits";
 import { RecallPanel } from "@/components/manufacturer/portal/batches/recall-panel";
 import { ReleaseButton } from "@/components/manufacturer/portal/batches/release-button";
+import { ScanLog } from "@/components/manufacturer/portal/batches/scan-log";
 import { BATCH_LABEL, BATCH_PILL, batchState } from "@/components/manufacturer/portal/products/batch-table";
 import { InfoNote, PageHeading, StatCard, formatDate, formatNumber } from "@/components/manufacturer/portal/products/bits";
 import { PortalTopBar } from "@/components/manufacturer/portal/portal-top-bar";
 import { batchReasonLabel } from "@skanproov/validation";
 import { getBatch, getBatchStatusDetail, batchCode } from "@/lib/manufacturer/batches";
 import { can, getManufacturerContext } from "@/lib/manufacturer/portal";
+import { getBatchScanCounts, getBatchScans } from "@/lib/manufacturer/scans";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Batch details", robots: { index: false } };
@@ -27,6 +29,8 @@ export default async function BatchDetailsPage({ params }: { params: Promise<{ i
   const { id } = await params;
   const [batch, manufacturer] = await Promise.all([getBatch(id), getManufacturerContext()]);
   if (!batch) notFound();
+  const [scanCounts, scans] = await Promise.all([getBatchScanCounts(id), getBatchScans(id)]);
+  const counts = scanCounts.get(id) ?? { total: batch.codesGenerated, scanned: 0, repeated: 0 };
   const statusDetail = batch.status !== "active" ? await getBatchStatusDetail(id) : null;
   const canRecall = can(manufacturer, "recall_codes");
   const canRelease = can(manufacturer, "release_batches");
@@ -91,7 +95,14 @@ export default async function BatchDetailsPage({ params }: { params: Promise<{ i
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           <StatCard value={formatNumber(batch.codesGenerated)} title="Codes generated" note={remaining !== null ? `${formatNumber(remaining)} units awaiting codes` : "No unit count"} />
           <StatCard value={batch.releasedAt ? "Yes" : "No"} title="Released" note={batch.releasedAt ? `On ${formatDate(batch.releasedAt)}` : "Codes do not verify yet"} />
+          <StatCard
+            value={`${formatNumber(counts.scanned)} of ${formatNumber(counts.total)}`}
+            title="Codes scanned"
+            note={counts.repeated > 0 ? `${formatNumber(counts.repeated)} scanned again by someone else` : "No repeat scans"}
+          />
         </div>
+
+        <ScanLog scans={scans} />
 
         <section className="mt-6 rounded-xl border border-line bg-white p-6" aria-label="Release">
           <h2 className="text-lg font-semibold text-ink">Release at dispatch</h2>

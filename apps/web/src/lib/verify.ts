@@ -42,16 +42,20 @@ interface RpcResult {
 }
 
 /**
- * Checks a scanned or typed code with the database (public.verify_product). When the person is
- * signed in, this also records the scan, awards points and writes a notification.
+ * Checks a scanned or typed code with the database (public.verify_product). This logs the scan and
+ * uses the code up; for a signed-in person it also awards points and writes a notification.
+ * Pass record: false to only read (link previews, prefetches).
  */
-export async function verifyCode(raw: string): Promise<VerifyResult> {
+export async function verifyCode(
+  raw: string,
+  { device = null, record = true }: { device?: string | null; record?: boolean } = {},
+): Promise<VerifyResult> {
   const code = extractCode(raw);
   if (!code) return { status: "not_verified" };
 
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc("verify_product", { p_code: code });
+    const { data, error } = await supabase.rpc("verify_product", { p_code: code, p_device: device, p_record: record });
     if (error || !data) {
       console.error("Verification failed", error?.message);
       return { status: "unavailable" };

@@ -87,14 +87,14 @@ export function LocationSettings({ userId, initiallyOn }: { userId: string; init
 
       <div className="space-y-2 text-sm leading-[1.55] text-body">
         <p>
-          When this is on and you scan a product while signed in, we ask your phone for where you are and save it with
-          that scan.
+          When you scan a product, we ask your phone for where you are and save it with that scan.
         </p>
         <p>
           We keep it to about 100 metres, not your exact spot. It helps us notice when one code is scanned in places far
-          apart, which is a sign it was copied. It is never shown to other people.
+          apart, which is a sign it was copied. The product's manufacturer sees where its codes were scanned, but not who
+          scanned them.
         </p>
-        <p>It is off until you turn it on, and you can turn it off at any time. Scans already saved keep their location.</p>
+        <p>It is on unless you turn it off here. Scans already saved keep their location.</p>
       </div>
 
       <Link href={site.links.profile} className="block text-center text-sm font-semibold text-body hover:underline">

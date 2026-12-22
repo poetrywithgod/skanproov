@@ -168,7 +168,7 @@ export function ProfileView({
           href={site.links.location}
           icon={<TargetIcon className="size-5" />}
           title="GPS Scan Geotagging"
-          hint={user.geotagScans ? "On: scans include your approximate location" : "Off: tap to learn more and turn on"}
+          hint={user.geotagScans ? "On: scans include your approximate location" : "Off: tap to learn more"}
         />
         <SoonRow
           title="Counterfeit Cluster Proximity"

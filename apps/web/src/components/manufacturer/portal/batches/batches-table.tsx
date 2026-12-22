@@ -6,10 +6,10 @@ import { formatDate, formatNumber } from "../products/bits";
 import { BATCH_LABEL, BATCH_PILL, batchState } from "../products/batch-table";
 
 /** Every batch of the manufacturer. Each row opens the batch. */
-export function BatchesTable({ batches }: { batches: BatchListItem[] }) {
+export function BatchesTable({ batches, scanned }: { batches: BatchListItem[]; scanned: Map<string, number> }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[860px] text-left text-[15px]">
+      <table className="w-full min-w-[960px] text-left text-[15px]">
         <thead>
           <tr className="bg-[#f7f8f7] text-xs font-semibold text-body">
             <th scope="col" className="px-6 py-3.5">Batch number</th>
@@ -17,6 +17,7 @@ export function BatchesTable({ batches }: { batches: BatchListItem[] }) {
             <th scope="col" className="px-3 py-3.5">Production date</th>
             <th scope="col" className="px-3 py-3.5">Expiry date</th>
             <th scope="col" className="px-3 py-3.5">Codes generated</th>
+            <th scope="col" className="px-3 py-3.5">Codes scanned</th>
             <th scope="col" className="px-6 py-3.5">Status</th>
           </tr>
         </thead>
@@ -37,6 +38,9 @@ export function BatchesTable({ batches }: { batches: BatchListItem[] }) {
                 <td className="px-3 py-4 text-[13px] text-ink">
                   {formatNumber(batch.codesGenerated)}
                   {batch.units ? ` / ${formatNumber(batch.units)}` : ""}
+                </td>
+                <td className="px-3 py-4 text-[13px] text-ink">
+                  {formatNumber(scanned.get(batch.id) ?? 0)} / {formatNumber(batch.codesGenerated)}
                 </td>
                 <td className="px-6 py-4">
                   <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium ${BATCH_PILL[state]}`}>

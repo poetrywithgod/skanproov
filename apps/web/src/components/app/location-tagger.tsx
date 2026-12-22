@@ -4,10 +4,10 @@ import { useEffect } from "react";
 import { createClient } from "@/lib/supabase/browser";
 
 /**
- * For people who turned on GPS scan geotagging: asks the browser for the device's location once
- * and attaches it to this scan. Silent. If the browser blocks it, the scan simply has no location.
+ * Asks the browser for the device's location and attaches it to this scan. The browser shows its own
+ * permission prompt. If it is refused, the scan is still logged, without a location.
  */
-export function LocationTagger({ code }: { code: string }) {
+export function LocationTagger({ code, device }: { code: string; device: string | null }) {
   useEffect(() => {
     if (!("geolocation" in navigator)) return;
     navigator.geolocation.getCurrentPosition(
@@ -17,6 +17,7 @@ export function LocationTagger({ code }: { code: string }) {
             p_code: code,
             p_lat: position.coords.latitude,
             p_lng: position.coords.longitude,
+            p_device: device,
           });
         } catch {
           // Location is a bonus; never disturb the result screen.
@@ -25,7 +26,7 @@ export function LocationTagger({ code }: { code: string }) {
       () => {},
       { maximumAge: 60_000, timeout: 10_000 },
     );
-  }, [code]);
+  }, [code, device]);
 
   return null;
 }

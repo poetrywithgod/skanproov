@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
+import { cookies, headers } from "next/headers";
 import { ResultView } from "@/components/app/result-view";
 import { getAds } from "@/lib/ads";
+import { DEVICE_COOKIE } from "@/lib/device";
 import { getCurrentUser } from "@/lib/supabase/user";
 import { verifyCode } from "@/lib/verify";
+
+/** Chat apps and crawlers open links to draw a preview. That is not a scan. */
+const PREVIEW_AGENTS = /bot|crawler|spider|preview|facebookexternalhit|whatsapp|telegram|slack|discord|twitter|linkedin|skype/i;
 
 export const metadata: Metadata = { title: "Verification result", robots: { index: false } };
 
@@ -10,6 +15,16 @@ export const metadata: Metadata = { title: "Verification result", robots: { inde
 export default async function VerifyPage({ params }: { params: Promise<{ code: string }> }) {
   const { code: raw } = await params;
   const code = decodeURIComponent(raw);
-  const [result, ads, user] = await Promise.all([verifyCode(code), getAds("result_top"), getCurrentUser().catch(() => null)]);
-  return <ResultView code={code} result={result} ads={ads} signedIn={Boolean(user)} geotag={Boolean(user?.geotagScans)} />;
+  const [cookieStore, headerList] = await Promise.all([cookies(), headers()]);
+  const device = cookieStore.get(DEVICE_COOKIE)?.value ?? null;
+  const record = !headerList.has("next-router-prefetch") && !PREVIEW_AGENTS.test(headerList.get("user-agent") ?? "");
+  const [result, ads, user] = await Promise.all([
+    verifyCode(code, { device, record }),
+    getAds("result_top"),
+    getCurrentUser().catch(() => null),
+  ]);
+  // Everyone is asked for their location, except a signed-in person who turned it off.
+  return (
+    <ResultView code={code} result={result} ads={ads} signedIn={Boolean(user)} geotag={record && (user?.geotagScans ?? true)} device={device} />
+  );
 }

@@ -7,12 +7,19 @@ import { PortalTopBar } from "@/components/manufacturer/portal/portal-top-bar";
 import { getBatches } from "@/lib/manufacturer/batches";
 import { can, getManufacturerContext } from "@/lib/manufacturer/portal";
 import { getProducts } from "@/lib/manufacturer/products";
+import { getBatchScanCounts } from "@/lib/manufacturer/scans";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Batches", robots: { index: false } };
 
 export default async function BatchesPage() {
-  const [batches, products, manufacturer] = await Promise.all([getBatches(), getProducts(), getManufacturerContext()]);
+  const [batches, products, manufacturer, scanCounts] = await Promise.all([
+    getBatches(),
+    getProducts(),
+    getManufacturerContext(),
+    getBatchScanCounts(),
+  ]);
+  const scanned = new Map([...scanCounts].map(([id, count]) => [id, count.scanned]));
   const canDeclare = can(manufacturer, "declare_batches");
   const hasRegistered = products.some((p) => p.status === "registered");
   const released = batches.filter((b) => b.releasedAt).length;
@@ -54,7 +61,7 @@ export default async function BatchesPage() {
                 <span className="text-[13px] text-muted">Newest first</span>
               </div>
               <div className="border-t border-row-line">
-                <BatchesTable batches={batches} />
+                <BatchesTable batches={batches} scanned={scanned} />
               </div>
             </section>
             <InfoNote>A batch&apos;s codes only verify once you release it at dispatch.</InfoNote>

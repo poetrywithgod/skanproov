@@ -92,6 +92,7 @@ export function ResultView({
   ads,
   signedIn = false,
   geotag = false,
+  device = null,
   now = new Date(),
 }: {
   code: string;
@@ -99,13 +100,14 @@ export function ResultView({
   ads: Ad[];
   signedIn?: boolean;
   geotag?: boolean;
+  device?: string | null;
   now?: Date;
 }) {
   const reportHref = `${site.links.report}?code=${encodeURIComponent(code)}`;
 
   return (
     <div className="pb-4">
-      {geotag && result.status !== "unavailable" ? <LocationTagger code={code} /> : null}
+      {geotag && result.status !== "unavailable" ? <LocationTagger code={code} device={device} /> : null}
       <SponsoredBanner ads={ads} />
 
       <div className="space-y-4 px-3 pt-4">
