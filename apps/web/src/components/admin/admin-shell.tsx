@@ -7,7 +7,7 @@ import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { canOpen, type Area, type StaffRole } from "@/lib/admin/access";
 import { site } from "@/lib/site";
-import { ApplicationsIcon, AuditIcon, BellIcon, ChevronIcon, CloseIcon, FraudIcon, MenuIcon, OverviewIcon, PaymentsIcon, SettingsIcon, StaffIcon } from "./icons";
+import { ApplicationsIcon, AuditIcon, BellIcon, BuildingIcon, StoreIcon, ChevronIcon, CloseIcon, FraudIcon, MenuIcon, OverviewIcon, PaymentsIcon, SettingsIcon, StaffIcon } from "./icons";
 
 type NavItem = {
   label: string;
@@ -25,6 +25,8 @@ const NAV: readonly NavItem[] = [
   { label: "Overview", icon: OverviewIcon, href: site.admin.home, area: "overview" },
   { label: "Fraud", icon: FraudIcon, href: site.admin.fraud, area: "fraud" },
   { label: "Applications", icon: ApplicationsIcon, href: site.admin.applications, area: "applications" },
+  { label: "Manufacturers", icon: BuildingIcon, href: site.admin.manufacturers, area: "manufacturers" },
+  { label: "Retailers", icon: StoreIcon, href: site.admin.retailers, area: "retailers" },
   { label: "Payment & Invoices", icon: PaymentsIcon, href: site.admin.payments, area: "payments" },
   { label: "Staff Permission", icon: StaffIcon, href: site.admin.staff, area: "staff" },
   { label: "Notification", icon: BellIcon, href: site.admin.notifications },

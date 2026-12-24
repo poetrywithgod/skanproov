@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { site } from "@/lib/site";
-import { BatchesIcon, BellIcon, ChevronIcon, CloseIcon, CodesIcon, MenuIcon, OverviewIcon, ProductsIcon, TeamIcon, AuditIcon, SettingsIcon } from "./icons";
+import { BatchesIcon, BellIcon, ChevronIcon, CloseIcon, CodesIcon, MenuIcon, OverviewIcon, ProductsIcon, TeamIcon, AuditIcon, SettingsIcon, RetailersIcon } from "./icons";
 
 type NavItem = {
   label: string;
@@ -26,6 +26,7 @@ const NAV: readonly NavItem[] = [
   { label: "Overview", icon: OverviewIcon, href: site.manufacturer.home },
   { label: "Products", icon: ProductsIcon, href: site.manufacturer.products },
   { label: "Batches", icon: BatchesIcon, href: site.manufacturer.batches },
+  { label: "Retailers", icon: RetailersIcon, href: site.manufacturer.retailers },
   { label: "Code Management", icon: CodesIcon, href: site.manufacturer.codes, needs: "codes" },
   { label: "Notification", icon: BellIcon, href: site.manufacturer.notifications },
   { label: "Team Management", icon: TeamIcon, href: site.manufacturer.team, needs: "team" },

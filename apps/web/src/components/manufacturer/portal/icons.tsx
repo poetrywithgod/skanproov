@@ -96,3 +96,8 @@ export const SettingsIcon = (p: P) => (
     <circle cx="12" cy="12" r="7.2" />
   </Icon>
 );
+export const RetailersIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 9.5 5.5 4h13L20 9.5M4 9.5c0 1.4 1.1 2.5 2.5 2.5S9 10.9 9 9.5c0 1.4 1.1 2.5 2.5 2.5h1c1.4 0 2.5-1.1 2.5-2.5 0 1.4 1.1 2.5 2.5 2.5S20 10.9 20 9.5M5.5 12v8h13v-8M10 20v-4h4v4" />
+  </Icon>
+);

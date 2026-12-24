@@ -2,7 +2,7 @@ import { STAFF_ROLE_IDS } from "@skanproov/validation";
 
 /** Which console screens each staff role can open. The web app checks this; the database also blocks suspended staff everywhere and limits Staff and Settings to Super Admins. */
 export type StaffRole = (typeof STAFF_ROLE_IDS)[number];
-export type Area = "overview" | "fraud" | "applications" | "payments" | "staff" | "audit" | "settings";
+export type Area = "overview" | "fraud" | "applications" | "manufacturers" | "retailers" | "payments" | "staff" | "audit" | "settings";
 
 export const ROLE_LABEL: Record<StaffRole, string> = {
   super_admin: "Super Admin",
@@ -16,6 +16,8 @@ export const AREA_LABEL: Record<Area, string> = {
   overview: "Overview",
   fraud: "Fraud",
   applications: "Applications",
+  manufacturers: "Manufacturers",
+  retailers: "Retailers",
   payments: "Payment & Invoices",
   staff: "Staff & Permissions",
   audit: "Audit Logs",
@@ -23,11 +25,11 @@ export const AREA_LABEL: Record<Area, string> = {
 };
 
 export const ROLE_AREAS: Record<StaffRole, readonly Area[]> = {
-  super_admin: ["overview", "fraud", "applications", "payments", "staff", "audit", "settings"],
+  super_admin: ["overview", "fraud", "applications", "manufacturers", "retailers", "payments", "staff", "audit", "settings"],
   fraud_analyst: ["overview", "fraud"],
-  onboarding_officer: ["overview", "applications"],
+  onboarding_officer: ["overview", "applications", "manufacturers", "retailers"],
   finance_officer: ["overview", "payments"],
-  support_officer: ["overview", "fraud", "applications"],
+  support_officer: ["overview", "fraud", "applications", "manufacturers", "retailers"],
 };
 
 export function isStaffRole(value: string | null | undefined): value is StaffRole {

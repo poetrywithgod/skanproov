@@ -45,6 +45,8 @@ export const site = {
     home: "/admin", // the Super Admin console
     fraud: "/admin/fraud",
     applications: "/admin/applications",
+    manufacturers: "/admin/manufacturers",
+    retailers: "/admin/retailers",
     payments: "/admin/payments",
     staff: "/admin/staff",
     audit: "/admin/audit-logs",
@@ -57,6 +59,7 @@ export const site = {
     home: "/manufacturer", // the portal; opens on Products until the Overview is built
     products: "/manufacturer/products",
     batches: "/manufacturer/batches",
+    retailers: "/manufacturer/retailers",
     codes: "/manufacturer/code-management",
     notifications: "/manufacturer/notifications",
     team: "/manufacturer/team",

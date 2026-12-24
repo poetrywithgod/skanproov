@@ -83,7 +83,9 @@ export function ScanChart({ year, years, data }: { year: number; years: number[]
             </div>
           </div>
 
-          <table className="sr-only">
+          {/* The wrapper hides the table: a caption ignores sr-only on the table itself and showed over the legend. */}
+          <div className="sr-only">
+          <table>
             <caption>Scans per month, {year}</caption>
             <thead>
               <tr>
@@ -104,6 +106,7 @@ export function ScanChart({ year, years, data }: { year: number; years: number[]
               ))}
             </tbody>
           </table>
+          </div>
 
           <p className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-xs text-body">
             <span>
