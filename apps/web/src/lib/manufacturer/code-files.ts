@@ -73,10 +73,24 @@ interface Marks {
   skanproov: PdfImage;
 }
 
+/** "Protected by SKANPROOV" on one small line filling the given width, the name in its logo colours. */
+function drawProtectedBy(doc: PDFKit.PDFDocument, x: number, y: number, width: number): void {
+  const parts: [string, string][] = [["Protected by ", "#111111"], ["SKAN", "#111111"], ["PROOV", "#006633"]];
+  const measure = () => parts.reduce((sum, [text]) => sum + doc.widthOfString(text), 0);
+  doc.font("Helvetica-Bold").fontSize(6);
+  doc.fontSize((6 * width) / measure());
+  let at = x + (width - measure()) / 2;
+  for (const [text, colour] of parts) {
+    doc.fillColor(colour).text(text, at, y, { lineBreak: false });
+    at += doc.widthOfString(text);
+  }
+}
+
 /**
  * One QR code drawn as vector squares, so it stays sharp at any print size, with a white window in
- * the middle for the logo and the small SKANPROOV mark beside it (or the mark alone). The highest
- * error correction level rebuilds what the window covers, which is under a tenth of the code.
+ * the middle for the logo and the small SKANPROOV mark beside it (or the mark alone), and "Protected
+ * by SKANPROOV" beneath them. The highest error correction level rebuilds what the window covers,
+ * which is about an eighth of the code.
  */
 function drawQr(doc: PDFKit.PDFDocument, text: string, x: number, y: number, size: number, marks: Marks): void {
   const qr = QRCode.create(text, { errorCorrectionLevel: "H" });
@@ -87,8 +101,8 @@ function drawQr(doc: PDFKit.PDFDocument, text: string, x: number, y: number, siz
 
   // The window in modules. A code is an odd number of modules wide, so an odd window sits centred.
   const odd = (value: number) => Math.round((value - 1) / 2) * 2 + 1;
-  const wide = odd(n * (marks.logo ? 0.38 : 0.27));
-  const tall = odd(n * (marks.logo ? 0.23 : 0.27));
+  const wide = odd(n * 0.43);
+  const tall = odd(n * 0.29);
   const left = (n - wide) / 2;
   const top = (n - tall) / 2;
   const covered = (row: number, col: number) => row >= top && row < top + tall && col >= left && col < left + wide;
@@ -110,31 +124,20 @@ function drawQr(doc: PDFKit.PDFDocument, text: string, x: number, y: number, siz
   const bx = x + (left + quiet) * cell + cell * 0.4;
   const by = y + (top + quiet) * cell + cell * 0.4;
   const bw = wide * cell - cell * 0.8;
-  const bh = tall * cell - cell * 0.8;
+  const full = tall * cell - cell * 0.8;
+  const bh = full * 0.76; // the logos; the line of words takes the rest
   const place = (image: PdfImage, ix: number, iy: number, w: number, h: number) =>
     doc.image(image, ix, iy, { fit: [w, h], align: "center", valign: "center" });
 
   if (!marks.logo) {
     place(marks.skanproov, bx, by, bw, bh);
+    drawProtectedBy(doc, bx, by + full * 0.82, bw);
     return;
   }
   const small = bw * 0.3;
   place(marks.logo, bx, by, bw - small - cell * 0.5, bh);
   place(marks.skanproov, bx + bw - small, by, small, bh);
-}
-
-/** "Protected by SKANPROOV", centred under a QR code, with the name in its logo colours. */
-function drawProtectedBy(doc: PDFKit.PDFDocument, x: number, y: number, width: number): void {
-  const parts: [string, string][] = [["Protected by ", "#111111"], ["SKAN", "#111111"], ["PROOV", "#006633"]];
-  doc.font("Helvetica-Bold").fontSize(6);
-  const measure = () => parts.reduce((sum, [text]) => sum + doc.widthOfString(text), 0);
-  // Sized to sit within the code's own width, so it never runs into the border or the text beside it.
-  doc.fontSize(Math.min(6, (6 * width * 0.9) / measure()));
-  let at = x + (width - measure()) / 2;
-  for (const [text, colour] of parts) {
-    doc.fillColor(colour).text(text, at, y, { lineBreak: false });
-    at += doc.widthOfString(text);
-  }
+  drawProtectedBy(doc, bx, by + full * 0.82, bw);
 }
 
 /** A4 sheets of labels, 3 across and 8 down, each with the QR code (if used), the backup PIN and the batch. */
@@ -159,7 +162,7 @@ export function buildLabelPdf(codes: GeneratedCode[], info: LabelInfo): Promise<
 
     const perPage = COLS * ROWS;
     const product = [info.productName, info.variant].filter(Boolean).join(" · ");
-    const qrSize = 23.5 * MM;
+    const qrSize = 27 * MM;
 
     codes.forEach((code, index) => {
       const slot = index % perPage;
@@ -175,7 +178,6 @@ export function buildLabelPdf(codes: GeneratedCode[], info: LabelInfo): Promise<
       if (info.format === "qr_pin") {
         const qrX = x + pad - 1.5 * MM;
         drawQr(doc, codeUrl(code.token), qrX, y + 2 * MM, qrSize, marks);
-        drawProtectedBy(doc, qrX, y + 25.4 * MM, qrSize);
         textX = x + pad + qrSize - 1 * MM;
         textWidth = LABEL.width - (textX - x) - pad;
       }
