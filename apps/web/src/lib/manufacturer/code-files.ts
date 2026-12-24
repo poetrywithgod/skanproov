@@ -123,6 +123,20 @@ function drawQr(doc: PDFKit.PDFDocument, text: string, x: number, y: number, siz
   place(marks.skanproov, bx + bw - small, by, small, bh);
 }
 
+/** "Protected by SKANPROOV", centred under a QR code, with the name in its logo colours. */
+function drawProtectedBy(doc: PDFKit.PDFDocument, x: number, y: number, width: number): void {
+  const parts: [string, string][] = [["Protected by ", "#111111"], ["SKAN", "#111111"], ["PROOV", "#006633"]];
+  doc.font("Helvetica-Bold").fontSize(6);
+  const measure = () => parts.reduce((sum, [text]) => sum + doc.widthOfString(text), 0);
+  // Sized to sit within the code's own width, so it never runs into the border or the text beside it.
+  doc.fontSize(Math.min(6, (6 * width * 0.9) / measure()));
+  let at = x + (width - measure()) / 2;
+  for (const [text, colour] of parts) {
+    doc.fillColor(colour).text(text, at, y, { lineBreak: false });
+    at += doc.widthOfString(text);
+  }
+}
+
 /** A4 sheets of labels, 3 across and 8 down, each with the QR code (if used), the backup PIN and the batch. */
 export function buildLabelPdf(codes: GeneratedCode[], info: LabelInfo): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -145,7 +159,7 @@ export function buildLabelPdf(codes: GeneratedCode[], info: LabelInfo): Promise<
 
     const perPage = COLS * ROWS;
     const product = [info.productName, info.variant].filter(Boolean).join(" · ");
-    const qrSize = 24 * MM;
+    const qrSize = 23.5 * MM;
 
     codes.forEach((code, index) => {
       const slot = index % perPage;
@@ -159,7 +173,9 @@ export function buildLabelPdf(codes: GeneratedCode[], info: LabelInfo): Promise<
       let textX = x + pad;
       let textWidth = LABEL.width - pad * 2;
       if (info.format === "qr_pin") {
-        drawQr(doc, codeUrl(code.token), x + pad - 1.5 * MM, y + (LABEL.height - qrSize) / 2, qrSize, marks);
+        const qrX = x + pad - 1.5 * MM;
+        drawQr(doc, codeUrl(code.token), qrX, y + 2 * MM, qrSize, marks);
+        drawProtectedBy(doc, qrX, y + 25.4 * MM, qrSize);
         textX = x + pad + qrSize - 1 * MM;
         textWidth = LABEL.width - (textX - x) - pad;
       }
